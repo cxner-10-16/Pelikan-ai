@@ -5,7 +5,7 @@ from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
-MODEL = "gemini-3.6-flash"
+MODEL = "gemini-3.5-flash-lite"
 
 class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
