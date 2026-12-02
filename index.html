@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>Pelikan AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">P</div><span>Pelikan <b>AI</b></span></div>
+      <button class="new-chat" id="newChat">＋ Yeni sohbet</button>
+      <div class="side-label">SOHBETLER</div>
+      <div id="history" class="history"></div>
+      <div class="side-bottom"><span class="status-dot"></span> Pelikan AI</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu" id="menuBtn" aria-label="Menüyü aç">☰</button>
+        <div class="mobile-brand">Pelikan <b>AI</b></div>
+        <span class="model-tag"><i></i> Akıllı asistan</span>
+      </header>
+
+      <section class="conversation" id="conversation">
+        <div class="welcome" id="welcome">
+          <div class="welcome-logo">P</div>
+          <h1>Merhaba, ben <span>Pelikan AI</span></h1>
+          <p>Bugün ne hakkında konuşmak istersin?</p>
+          <div class="suggestions">
+            <button data-prompt="Bana yeni bir proje fikri öner">💡 Bir fikir bul</button>
+            <button data-prompt="Bu konuyu basitçe açıkla: yapay zekâ">📘 Bir konuyu öğren</button>
+            <button data-prompt="Bir web sitesi yapmak için yol haritası hazırla">🧩 Bir plan hazırla</button>
+          </div>
+        </div>
+        <div id="messages" class="messages"></div>
+      </section>
+
+      <form id="chatForm" class="composer">
+        <div class="input-wrap">
+          <textarea id="prompt" rows="1" placeholder="Pelikan AI'ye mesaj yaz..." maxlength="4000"></textarea>
+          <button id="sendBtn" type="submit" aria-label="Gönder">➤</button>
+        </div>
+        <p>Pelikan AI bazen hata yapabilir. Önemli bilgileri kontrol et.</p>
+      </form>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
