@@ -7,19 +7,25 @@ from urllib.error import HTTPError, URLError
 
 API_KEY = os.environ.get("GEMINI_API_KEY", "")
 
-# Gemini modelini Render ortam değişkeninden de değiştirebilirsin.
-MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+MODEL = os.environ.get(
+    "GEMINI_MODEL",
+    "gemini-3.5-flash-lite"
+)
+
 
 class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
+
         if self.path != "/api/chat":
-            self.reply(404, {"error": "API adresi bulunamadı."})
+            self.reply(404, {
+                "error": "API adresi bulunamadı."
+            })
             return
 
         if not API_KEY:
             self.reply(503, {
-                "error": "GEMINI_API_KEY Render ortam değişkeninde ayarlanmamış."
+                "error": "GEMINI_API_KEY ayarlanmamış."
             })
             return
 
@@ -27,51 +33,68 @@ class Handler(SimpleHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
 
             if length <= 0 or length > 100000:
-                self.reply(400, {"error": "Geçersiz mesaj boyutu."})
+                self.reply(400, {
+                    "error": "Geçersiz mesaj boyutu."
+                })
                 return
 
-            data = json.loads(self.rfile.read(length))
+            data = json.loads(
+                self.rfile.read(length).decode("utf-8")
+            )
 
             messages = data.get("messages", [])
 
             if not isinstance(messages, list):
-                self.reply(400, {"error": "Mesaj formatı hatalı."})
+                self.reply(400, {
+                    "error": "Mesaj formatı hatalı."
+                })
                 return
 
             contents = []
 
             for message in messages[-12:]:
+
                 role = message.get("role")
-                content = str(message.get("content", ""))[:4000]
+                content = str(
+                    message.get("content", "")
+                )[:4000]
 
                 if role in ("user", "assistant") and content:
                     contents.append({
                         "role": "user" if role == "user" else "model",
-                        "parts": [{"text": content}]
+                        "parts": [
+                            {"text": content}
+                        ]
                     })
 
             if not contents or contents[-1]["role"] != "user":
-                self.reply(400, {"error": "Gönderilecek mesaj bulunamadı."})
+                self.reply(400, {
+                    "error": "Mesaj bulunamadı."
+                })
                 return
 
             payload = {
                 "systemInstruction": {
                     "parts": [{
                         "text": (
-                            "Sen Pelikan AI adlı Türkçe konuşan yardımcı asistansın. "
-                            "Açık, doğru, anlaşılır ve yararlı cevaplar ver."
+                            "Sen Pelikan AI adlı Türkçe konuşan "
+                            "yardımcı asistansın. "
+                            "Kullanıcılara açık, doğru, anlaşılır "
+                            "ve yararlı cevaplar ver."
                         )
                     }]
                 },
+
                 "contents": contents,
+
                 "generationConfig": {
-                    "temperature": 0.7,
                     "maxOutputTokens": 2048
                 }
             }
 
             url = (
-                "https://generativelanguage.googleapis.com/v1beta/models/"
+                "https://generativelanguage.googleapis.com/"
+                "v1beta/models/"
                 + MODEL
                 + ":generateContent"
             )
@@ -87,19 +110,29 @@ class Handler(SimpleHTTPRequestHandler):
             )
 
             with urlopen(req, timeout=90) as response:
-                result = json.loads(response.read().decode("utf-8"))
+                result = json.loads(
+                    response.read().decode("utf-8")
+                )
 
             candidates = result.get("candidates", [])
 
             if not candidates:
-                raise Exception("Gemini boş cevap döndürdü.")
+                raise Exception(
+                    "Gemini herhangi bir cevap döndürmedi."
+                )
 
             answer = candidates[0]["content"]["parts"][0]["text"]
 
-            self.reply(200, {"reply": answer})
+            self.reply(200, {
+                "reply": answer
+            })
 
         except HTTPError as error:
-            detail = error.read().decode(errors="replace")[:1500]
+
+            detail = error.read().decode(
+                errors="replace"
+            )[:1500]
+
             print("Gemini HTTP hatası:", error.code, detail)
 
             self.reply(error.code, {
@@ -107,6 +140,7 @@ class Handler(SimpleHTTPRequestHandler):
             })
 
         except URLError as error:
+
             print("Bağlantı hatası:", error)
 
             self.reply(502, {
@@ -114,6 +148,7 @@ class Handler(SimpleHTTPRequestHandler):
             })
 
         except Exception as error:
+
             print("Sunucu hatası:", repr(error))
 
             self.reply(500, {
@@ -121,24 +156,40 @@ class Handler(SimpleHTTPRequestHandler):
             })
 
     def reply(self, status, obj):
-        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+
+        body = json.dumps(
+            obj,
+            ensure_ascii=False
+        ).encode("utf-8")
 
         self.send_response(status)
+
         self.send_header(
             "Content-Type",
             "application/json; charset=utf-8"
         )
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
 
+        self.send_header(
+            "Content-Length",
+            str(len(body))
+        )
+
+        self.send_header(
+            "Cache-Control",
+            "no-store"
+        )
+
+        self.end_headers()
         self.wfile.write(body)
 
 
 if __name__ == "__main__":
+
     port = int(os.environ.get("PORT", "10000"))
 
-    print("Pelikan AI başlatıldı!")
+    print("================================")
+    print("       PELIKAN AI BASLATILDI")
+    print("================================")
     print("Model:", MODEL)
     print("Port:", port)
 
