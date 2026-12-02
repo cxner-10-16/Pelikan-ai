@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -8,92 +9,114 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
 
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <div class="brand-mark">P</div>
-        <span>Pelikan AI</span>
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <span>Pelikan AI</span>
+    </div>
+
+    <button class="new-chat" id="newChat">
+      <span>＋</span> Yeni sohbet
+    </button>
+
+    <div class="history-title">SOHBETLER</div>
+    <div class="history" id="history"></div>
+
+    <div class="sidebar-bottom">
+      <div class="profile-avatar">P</div>
+      <div>
+        <strong>Pelikan AI</strong>
+        <small>Yapay zekâ asistanı</small>
+      </div>
+    </div>
+
+  </aside>
+
+  <main class="main">
+
+    <header class="topbar">
+      <button class="menu" id="menuBtn">☰</button>
+      <div class="mobile-brand">Pelikan AI</div>
+
+      <div class="top-status">
+        <span class="status-dot"></span>
+        Çevrimiçi
+      </div>
+    </header>
+
+    <section class="conversation" id="conversation">
+
+      <div class="welcome" id="welcome">
+
+        <div class="welcome-logo">P</div>
+
+        <h1>Merhaba! Ben Pelikan AI.</h1>
+        <p>Bugün sana nasıl yardımcı olabilirim?</p>
+
+        <div class="suggestions">
+
+          <button class="suggestion" data-prompt="Bana bir web sitesi yapmayı öğret.">
+            <span>✦</span>
+            <strong>Bir şeyler oluştur</strong>
+            <small>Yeni fikirler ve projeler</small>
+          </button>
+
+          <button class="suggestion" data-prompt="Bana bir konuyu basitçe açıkla.">
+            <span>⌕</span>
+            <strong>Bir şey öğren</strong>
+            <small>Karmaşık konuları keşfet</small>
+          </button>
+
+          <button class="suggestion" data-prompt="Bana yaratıcı bir fikir öner.">
+            <span>✧</span>
+            <strong>Fikir üret</strong>
+            <small>Yeni fikirler keşfet</small>
+          </button>
+
+          <button class="suggestion" data-prompt="Bana JavaScript ile örnek bir kod yaz.">
+            <span>⌘</span>
+            <strong>Kod yaz</strong>
+            <small>Programlama desteği al</small>
+          </button>
+
+        </div>
       </div>
 
-      <button class="new-chat" id="newChat">
-        <span>＋</span> Yeni sohbet
-      </button>
+      <div class="messages" id="messages"></div>
 
-      <div class="history-title">SOHBETLER</div>
-      <div class="history" id="history"></div>
+    </section>
 
-      <div class="sidebar-bottom">
-        <div class="profile-avatar">P</div>
-        <div>
-          <strong>Pelikan AI</strong>
-          <small>Yapay zekâ asistanı</small>
-        </div>
+    <footer class="composer">
+
+      <div class="input-wrap">
+
+        <textarea
+          id="messageInput"
+          placeholder="Pelikan AI'ya bir şey sor..."
+          rows="1"
+        ></textarea>
+
+        <button id="sendBtn" type="button" aria-label="Gönder">
+          ➤
+        </button>
+
       </div>
-    </aside>
 
-    <main class="main">
-      <header class="topbar">
-        <button class="menu" id="menuBtn" aria-label="Menüyü aç">☰</button>
-        <div class="mobile-brand">Pelikan AI</div>
-        <div class="top-status">
-          <span class="status-dot"></span>
-          Çevrimiçi
-        </div>
-      </header>
+      <p class="disclaimer">
+        Pelikan AI bazen hatalı cevaplar verebilir.
+        Önemli bilgileri kontrol et.
+      </p>
 
-      <section class="conversation" id="conversation">
-        <div class="welcome" id="welcome">
-          <div class="welcome-logo">P</div>
-          <h1>Merhaba! Ben Pelikan AI.</h1>
-          <p>Bugün sana nasıl yardımcı olabilirim?</p>
+    </footer>
 
-          <div class="suggestions">
-            <button class="suggestion" data-prompt="Bana bir web sitesi yapmayı öğret.">
-              <span>✦</span>
-              <strong>Bir şeyler oluştur</strong>
-              <small>Yeni fikirler ve projeler</small>
-            </button>
+  </main>
+</div>
 
-            <button class="suggestion" data-prompt="Bana bir konuyu basitçe açıkla.">
-              <span>⌕</span>
-              <strong>Bir şey öğren</strong>
-              <small>Karmaşık konuları keşfet</small>
-            </button>
+<script src="app.js"></script>
 
-            <button class="suggestion" data-prompt="Bana yaratıcı bir fikir öner.">
-              <span>✧</span>
-              <strong>Fikir üret</strong>
-              <small>Yeni fikirler keşfet</small>
-            </button>
-
-            <button class="suggestion" data-prompt="Bana JavaScript ile örnek bir kod yaz.">
-              <span>⌘</span>
-              <strong>Kod yaz</strong>
-              <small>Programlama desteği al</small>
-            </button>
-          </div>
-        </div>
-
-        <div class="messages" id="messages"></div>
-      </section>
-
-      <footer class="composer">
-        <div class="input-wrap">
-          <textarea
-            id="messageInput"
-            placeholder="Pelikan AI'ya bir şey sor..."
-            rows="1"
-          ></textarea>
-          <button id="sendBtn" aria-label="Gönder">➤</button>
-        </div>
-        <p class="disclaimer">
-          Pelikan AI bazen hatalı cevaplar verebilir. Önemli bilgileri kontrol et.
-        </p>
-      </footer>
-    </main>
-  </div>
-
-  <script src="app.js"></script>
 </body>
 </html>
