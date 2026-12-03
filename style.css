@@ -644,3 +644,29 @@ textarea::placeholder {
     width: 195px;
   }
 }
+
+
+/* PELIKAN AI LOGO */
+
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #26364d;
+}
+
+.welcome-logo {
+  display: block;
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 22px;
+  object-fit: cover;
+  object-position: center;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 8px 35px #36c7b52b;
+}
