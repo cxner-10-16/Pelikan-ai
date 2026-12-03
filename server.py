@@ -32,6 +32,54 @@ def gemini_request(model, payload, timeout=120):
         return json.loads(response.read().decode("utf-8"))
 
 
+# Türkçe görsel isteğini İngilizceye çevir.
+def improve_image_prompt(prompt):
+    if not API_KEY:
+        return prompt
+
+    instruction = (
+        "Translate the user's image-generation request into clear, "
+        "detailed English for an image generation model. "
+        "Preserve the exact requested subject and scene. "
+        "Do not replace the subject with another object or scene. "
+        "Do not add unrelated objects, forests, landscapes or people "
+        "unless explicitly requested. "
+        "Do not answer the user. Return only the English image prompt."
+    )
+
+    payload = {
+        "systemInstruction": {
+            "parts": [{"text": instruction}]
+        },
+        "contents": [{
+            "role": "user",
+            "parts": [{"text": prompt}]
+        }],
+        "generationConfig": {
+            "temperature": 0.1,
+            "maxOutputTokens": 300
+        }
+    }
+
+    try:
+        result = gemini_request(CHAT_MODEL, payload)
+        candidates = result.get("candidates", [])
+
+        if candidates:
+            parts = candidates[0].get("content", {}).get("parts", [])
+            translated = " ".join(
+                p.get("text", "") for p in parts
+            ).strip()
+
+            if translated:
+                return translated
+
+    except Exception as error:
+        print("Prompt çeviri hatası:", repr(error))
+
+    return prompt
+
+
 def cloudflare_image_request(prompt):
     url = (
         "https://api.cloudflare.com/client/v4/accounts/"
@@ -59,8 +107,7 @@ def cloudflare_image_request(prompt):
         result = json.loads(response.read().decode("utf-8"))
 
     if not result.get("success", False):
-        errors = result.get("errors", [])
-        raise Exception(str(errors)[:1000])
+        raise Exception(str(result.get("errors", []))[:1000])
 
     image_result = result.get("result")
 
@@ -80,9 +127,16 @@ def cloudflare_image_request(prompt):
 class Handler(SimpleHTTPRequestHandler):
 
     def send_json(self, status, data):
-        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        body = json.dumps(
+            data,
+            ensure_ascii=False
+        ).encode("utf-8")
+
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header(
+            "Content-Type",
+            "application/json; charset=utf-8"
+        )
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -92,19 +146,27 @@ class Handler(SimpleHTTPRequestHandler):
         length = int(self.headers.get("Content-Length", "0"))
 
         if length <= 0 or length > 10_000_000:
-            raise ValueError("İstek boyutu geçersiz veya çok büyük.")
+            raise ValueError("İstek boyutu geçersiz.")
 
-        return json.loads(self.rfile.read(length).decode("utf-8"))
+        return json.loads(
+            self.rfile.read(length).decode("utf-8")
+        )
 
     def do_POST(self):
-        if self.path not in ("/api/chat", "/api/generate-image"):
-            self.send_json(404, {"error": "API adresi bulunamadı."})
+
+        if self.path not in (
+            "/api/chat",
+            "/api/generate-image"
+        ):
+            self.send_json(404, {
+                "error": "API adresi bulunamadı."
+            })
             return
 
         try:
             data = self.read_json()
 
-            # NORMAL SOHBET + FOTOĞRAF ANALİZİ
+            # NORMAL SOHBET
             if self.path == "/api/chat":
 
                 if not API_KEY:
@@ -117,12 +179,16 @@ class Handler(SimpleHTTPRequestHandler):
                 image = data.get("image")
 
                 if not isinstance(messages, list) or not messages:
-                    self.send_json(400, {"error": "Mesaj bulunamadı."})
+                    self.send_json(400, {
+                        "error": "Mesaj bulunamadı."
+                    })
                     return
 
                 contents = []
 
-                for index, message in enumerate(messages[-12:]):
+                recent = messages[-12:]
+
+                for index, message in enumerate(recent):
                     role = message.get("role")
                     text = str(message.get("content", ""))[:4000]
 
@@ -131,7 +197,7 @@ class Handler(SimpleHTTPRequestHandler):
 
                     parts = [{"text": text}]
 
-                    if index == len(messages[-12:]) - 1 and image:
+                    if index == len(recent) - 1 and image:
                         mime = image.get("mimeType", "")
                         encoded = image.get("data", "")
 
@@ -187,8 +253,7 @@ class Handler(SimpleHTTPRequestHandler):
                                 "Sen Pelikan AI adlı Türkçe konuşan "
                                 "bir asistansın. Açık, doğru ve anlaşılır "
                                 "cevaplar ver. Kullanıcı fotoğraf "
-                                "gönderirse fotoğrafı incele ve "
-                                "sorusunu fotoğrafa göre cevapla."
+                                "gönderirse fotoğrafı incele."
                             )
                         }]
                     },
@@ -199,7 +264,6 @@ class Handler(SimpleHTTPRequestHandler):
                 }
 
                 result = gemini_request(CHAT_MODEL, payload)
-
                 candidates = result.get("candidates", [])
 
                 if not candidates:
@@ -213,18 +277,17 @@ class Handler(SimpleHTTPRequestHandler):
                 ).get("parts", [])
 
                 answer = "\n".join(
-                    part.get("text", "")
-                    for part in parts
-                    if part.get("text")
+                    p.get("text", "")
+                    for p in parts
+                    if p.get("text")
                 ).strip()
 
-                if not answer:
-                    answer = "Bu mesaja metin cevabı oluşturulamadı."
-
-                self.send_json(200, {"reply": answer})
+                self.send_json(200, {
+                    "reply": answer or "Metin cevabı oluşturulamadı."
+                })
                 return
 
-            # CLOUDFLARE GÖRSEL OLUŞTURMA
+            # GÖRSEL OLUŞTURMA
             if self.path == "/api/generate-image":
 
                 if not CF_ACCOUNT_ID or not CF_API_TOKEN:
@@ -243,11 +306,17 @@ class Handler(SimpleHTTPRequestHandler):
 
                 if len(prompt) > 2048:
                     self.send_json(400, {
-                        "error": "Görsel açıklaması en fazla 2048 karakter olabilir."
+                        "error": "Açıklama en fazla 2048 karakter olabilir."
                     })
                     return
 
-                image = cloudflare_image_request(prompt)
+                print("ORİJİNAL İSTEK:", repr(prompt))
+
+                final_prompt = improve_image_prompt(prompt)
+
+                print("MODELE GÖNDERİLEN İSTEK:", repr(final_prompt))
+
+                image = cloudflare_image_request(final_prompt)
 
                 self.send_json(200, {
                     "image": image,
@@ -258,28 +327,33 @@ class Handler(SimpleHTTPRequestHandler):
         except HTTPError as error:
             try:
                 detail = error.read().decode(
-                    "utf-8", errors="replace"
+                    "utf-8",
+                    errors="replace"
                 )
             except Exception:
                 detail = "Uzak sunucu isteği reddetti."
 
-            print("API HTTP hatası:", error.code, detail[:1000])
+            print("HTTP HATASI:", error.code, detail[:1000])
 
             self.send_json(error.code, {
                 "error": "API hatası: " + detail[:500]
             })
 
         except URLError as error:
-            print("Bağlantı hatası:", repr(error))
+            print("BAĞLANTI HATASI:", repr(error))
+
             self.send_json(502, {
                 "error": "AI sunucusuna bağlanılamadı."
             })
 
         except ValueError as error:
-            self.send_json(400, {"error": str(error)})
+            self.send_json(400, {
+                "error": str(error)
+            })
 
         except Exception as error:
-            print("Sunucu hatası:", repr(error))
+            print("SUNUCU HATASI:", repr(error))
+
             self.send_json(500, {
                 "error": "Sunucu hatası: " + str(error)[:500]
             })
@@ -293,5 +367,9 @@ if __name__ == "__main__":
     print("Görsel modeli:", CF_IMAGE_MODEL)
     print("Port:", port)
 
-    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server = ThreadingHTTPServer(
+        ("0.0.0.0", port),
+        Handler
+    )
+
     server.serve_forever()
