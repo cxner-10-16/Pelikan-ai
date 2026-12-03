@@ -24,9 +24,12 @@ let messages = [];
 let chats = [];
 let pendingImage = null;
 let activeChatId = String(Date.now());
+
 let recognition = null;
 let isRecording = false;
 let speechBaseValue = "";
+
+/* MESAJ GÖSTERME */
 
 function addMessage(role, content, imageUrl = null) {
   welcome.style.display = "none";
@@ -66,6 +69,8 @@ function addMessage(role, content, imageUrl = null) {
 
   return bubble;
 }
+
+/* SOHBET GEÇMİŞİ */
 
 function renderHistory() {
   historyEl.replaceChildren();
@@ -163,15 +168,24 @@ function showPreview(file) {
   reader.readAsDataURL(file);
 }
 
+/* + MENÜSÜ */
+
 function closeToolsMenu() {
   toolsMenu.hidden = true;
   uploadBtn.classList.remove("active");
+  uploadBtn.setAttribute("aria-expanded", "false");
 }
 
 uploadBtn.onclick = event => {
   event.stopPropagation();
+
   toolsMenu.hidden = !toolsMenu.hidden;
+
   uploadBtn.classList.toggle("active", !toolsMenu.hidden);
+  uploadBtn.setAttribute(
+    "aria-expanded",
+    String(!toolsMenu.hidden)
+  );
 };
 
 chooseImageBtn.onclick = () => {
@@ -402,7 +416,7 @@ document.getElementById("menuBtn").onclick = () => {
   document.getElementById("sidebar").classList.toggle("open");
 };
 
-/* TÜRKÇE SESLE YAZMA */
+/* TÜRKÇE MİKROFON */
 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -411,7 +425,7 @@ if (SpeechRecognition) {
   recognition = new SpeechRecognition();
 
   recognition.lang = "tr-TR";
-  recognition.continuous = true;
+  recognition.continuous = false;
   recognition.interimResults = true;
 
   recognition.onstart = () => {
@@ -420,7 +434,7 @@ if (SpeechRecognition) {
 
     micBtn.classList.add("recording");
     micBtn.textContent = "⏹";
-    micStatus.textContent = "Dinliyorum…";
+    micStatus.textContent = "Dinliyorum...";
   };
 
   recognition.onresult = event => {
@@ -455,26 +469,33 @@ if (SpeechRecognition) {
 
   recognition.onend = () => {
     isRecording = false;
+
     micBtn.classList.remove("recording");
     micBtn.textContent = "🎤";
-    micStatus.textContent = "Konuşarak yaz";
+    
+    if (micStatus) {
+      micStatus.textContent = "Konuşarak yaz";
+    }
   };
 
   micBtn.onclick = () => {
     if (isRecording) {
       recognition.stop();
-    } else {
-      try {
-        recognition.start();
-      } catch (error) {
-        micStatus.textContent = "Mikrofon başlatılamadı.";
-      }
+      return;
+    }
+
+    try {
+      recognition.start();
+    } catch (error) {
+      micStatus.textContent = "Mikrofon başlatılamadı.";
+      console.error(error);
     }
   };
 
 } else {
   micBtn.disabled = true;
-  micStatus.textContent = "Tarayıcı sesle yazmayı desteklemiyor.";
+  micStatus.textContent =
+    "Tarayıcın sesle yazmayı desteklemiyor.";
 }
 
 /* İLK AÇILIŞ */
