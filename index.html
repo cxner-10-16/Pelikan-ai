@@ -1,127 +1,111 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#111014">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+
   <title>Pelikan AI</title>
+
+  <link rel="icon" type="image/png" href="pelikan-logo.png">
+  <link rel="apple-touch-icon" href="pelikan-logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
-<div class="app">
-  <aside class="sidebar" id="sidebar">
-    <div class="brand">
-      <div class="brand-mark">P</div>
-      Pelikan AI
-    </div>
+  <div class="app">
 
-    <button class="new-chat" id="newChat">＋ Yeni sohbet</button>
+    <aside class="sidebar">
 
-    <div class="history-title">SOHBETLER</div>
-    <div class="history" id="history"></div>
-
-    <div class="sidebar-bottom">
-      <div class="profile-avatar">P</div>
-      <div>
-        <strong>Pelikan AI</strong>
-        <small>Yapay zekâ asistanı</small>
+      <div class="brand">
+        <img class="brand-mark" src="pelikan-logo.png" alt="Pelikan AI">
+        <span>Pelikan <b>AI</b></span>
       </div>
-    </div>
-  </aside>
 
-  <main class="main">
-    <header class="topbar">
-      <button class="menu" id="menuBtn" aria-label="Menüyü aç">☰</button>
-      <div class="mobile-brand">Pelikan AI</div>
-      <div class="top-status">
-        <span class="status-dot"></span> Çevrimiçi
+      <button class="new-chat" id="newChat">＋ Yeni sohbet</button>
+
+      <div class="side-label">SOHBETLER</div>
+
+      <div id="history" class="history"></div>
+
+      <div class="side-bottom">
+        <span class="status-dot"></span> Pelikan AI
       </div>
-    </header>
 
-    <section class="conversation" id="conversation">
-      <div class="welcome" id="welcome">
-        <div class="welcome-logo">P</div>
-        <h1>Merhaba! Ben Pelikan AI.</h1>
-        <p>Bugün sana nasıl yardımcı olabilirim?</p>
+    </aside>
 
-        <div class="suggestions">
-          <button data-prompt="Bana bir web sitesi yapmayı öğret.">✦ Bir şeyler oluştur</button>
-          <button data-prompt="Bana bir konuyu basitçe açıkla.">⌕ Bir şey öğren</button>
-          <button data-prompt="Bana yaratıcı bir fikir öner.">✧ Fikir üret</button>
-          <button data-prompt="Bana JavaScript ile örnek kod yaz.">⌘ Kod yaz</button>
+    <main class="main">
+
+      <header class="topbar">
+
+        <button class="menu" id="menuBtn" aria-label="Menüyü aç">☰</button>
+
+        <div class="mobile-brand">
+          Pelikan <b>AI</b>
         </div>
-      </div>
 
-      <div class="messages" id="messages"></div>
-    </section>
+        <span class="model-tag"><i></i> Akıllı asistan</span>
 
-    <footer class="composer">
-      <div id="imagePreview" class="image-preview" hidden>
-        <img id="previewImg" alt="Seçilen fotoğraf">
-        <button id="removeImage" type="button" aria-label="Fotoğrafı kaldır">×</button>
-      </div>
+      </header>
 
-      <div class="input-wrap">
-        <textarea
-          id="messageInput"
-          placeholder="Pelikan AI'ya bir şey sor..."
-          rows="1"
-        ></textarea>
+      <section class="conversation" id="conversation">
 
-        <div class="composer-toolbar">
-          <div class="toolbar-left">
-            <div class="tools-wrap">
-              <button id="uploadBtn" type="button" title="Araçlar" aria-label="Araçları aç">＋</button>
+        <div class="welcome" id="welcome">
 
-              <div class="tools-menu" id="toolsMenu" hidden>
-                <button type="button" id="chooseImageBtn">
-                  <span>🖼️</span>
-                  <span>Fotoğraf seç</span>
-                </button>
-                <button type="button" id="cameraBtn">
-                  <span>📷</span>
-                  <span>Kamera aç</span>
-                </button>
-                <button type="button" id="generateMenuBtn">
-                  <span>🎨</span>
-                  <span>Görsel oluştur</span>
-                </button>
-              </div>
-            </div>
+          <img class="welcome-logo"
+               src="pelikan-logo.png"
+               alt="Pelikan AI Logo">
 
-            <button id="micBtn" type="button" title="Sesle yaz" aria-label="Mikrofon">🎤</button>
-            <span id="micStatus"></span>
+          <h1>Merhaba, ben <span>Pelikan AI</span></h1>
+
+          <p>Bugün ne hakkında konuşmak istersin?</p>
+
+          <div class="suggestions">
+
+            <button data-prompt="Bana yeni bir proje fikri öner">
+              💡 Bir fikir bul
+            </button>
+
+            <button data-prompt="Bu konuyu basitçe açıkla: yapay zekâ">
+              📘 Bir konuyu öğren
+            </button>
+
+            <button data-prompt="Bir web sitesi yapmak için yol haritası hazırla">
+              🧩 Bir plan hazırla
+            </button>
+
           </div>
 
-          <button id="sendBtn" type="button" aria-label="Gönder" title="Gönder">➤</button>
         </div>
 
-        <input
-          id="imageInput"
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          hidden
-        >
+        <div id="messages" class="messages"></div>
 
-        <input
-          id="cameraInput"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-        >
+      </section>
 
-        <button id="generateBtn" type="button" hidden>Görsel oluştur</button>
-      </div>
+      <form id="chatForm" class="composer">
 
-      <p class="disclaimer">
-        Pelikan AI bazen hatalı cevaplar verebilir. Önemli bilgileri kontrol et.
-      </p>
-    </footer>
-  </main>
-</div>
+        <div class="input-wrap">
 
-<script src="app.js"></script>
+          <textarea id="prompt"
+                    rows="1"
+                    placeholder="Pelikan AI'ye mesaj yaz..."
+                    maxlength="4000"></textarea>
+
+          <button id="sendBtn" type="submit" aria-label="Gönder">
+            ➤
+          </button>
+
+        </div>
+
+        <p>Pelikan AI bazen hata yapabilir. Önemli bilgileri kontrol et.</p>
+
+      </form>
+
+    </main>
+
+  </div>
+
+  <script src="app.js"></script>
+
 </body>
 </html>
