@@ -57,19 +57,19 @@ button:disabled {
   padding: 0 7px 28px;
 }
 
-.brand-mark,
-.welcome-logo {
-  display: grid;
-  place-items: center;
-  background: var(--purple);
-  color: #171020;
-  font-weight: 900;
-  border-radius: 13px;
-}
+/* PELIKAN AI LOGO - SIDEBAR */
 
 .brand-mark {
-  width: 37px;
-  height: 37px;
+  display: block;
+  width: 72px;
+  height: 45px;
+  min-width: 72px;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
 }
 
 .new-chat {
@@ -201,13 +201,19 @@ button:disabled {
   text-align: center;
 }
 
+/* PELIKAN AI LOGO - ANA EKRAN */
+
 .welcome-logo {
-  width: 65px;
-  height: 65px;
-  margin: 0 auto 22px;
-  font-size: 30px;
-  border-radius: 20px;
-  box-shadow: 0 5px 25px #a78bfa20;
+  display: block;
+  width: min(260px, 75vw);
+  height: auto;
+  aspect-ratio: auto;
+  margin: 0 auto 24px;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .welcome h1 {
@@ -554,6 +560,7 @@ textarea::placeholder {
 /* TELEFON */
 
 @media (max-width: 700px) {
+
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -602,6 +609,10 @@ textarea::placeholder {
     margin-top: 9vh;
   }
 
+  .welcome-logo {
+    width: min(230px, 70vw);
+  }
+
   .welcome h1 {
     font-size: 26px;
   }
@@ -625,6 +636,7 @@ textarea::placeholder {
 }
 
 @media (max-width: 500px) {
+
   #micStatus {
     display: none;
   }
@@ -643,30 +655,4 @@ textarea::placeholder {
   .tools-menu {
     width: 195px;
   }
-}
-
-
-/* PELIKAN AI LOGO */
-
-.brand-mark {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-  object-fit: cover;
-  object-position: center;
-  border-radius: 50%;
-  background: white;
-  border: 1px solid #26364d;
-}
-
-.welcome-logo {
-  display: block;
-  width: 110px;
-  height: 110px;
-  margin: 0 auto 22px;
-  object-fit: cover;
-  object-position: center;
-  border-radius: 50%;
-  background: white;
-  box-shadow: 0 8px 35px #36c7b52b;
 }
