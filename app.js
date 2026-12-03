@@ -1,10 +1,13 @@
+const input = document.getElementById("messageInput");
+const messagesEl = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
+const sendBtn = document.getElementById("sendBtn");
+const historyEl = document.getElementById("history");
 
 const imageInput = document.getElementById("imageInput");
 const cameraInput = document.getElementById("cameraInput");
-
 const uploadBtn = document.getElementById("uploadBtn");
 const toolsMenu = document.getElementById("toolsMenu");
-
 const chooseImageBtn = document.getElementById("chooseImageBtn");
 const cameraBtn = document.getElementById("cameraBtn");
 const generateMenuBtn = document.getElementById("generateMenuBtn");
@@ -16,7 +19,6 @@ const generateBtn = document.getElementById("generateBtn");
 
 const micBtn = document.getElementById("micBtn");
 const micStatus = document.getElementById("micStatus");
-
 
 let messages = [];
 let chats = [];
@@ -48,7 +50,9 @@ function addMessage(role, content, imageUrl = null) {
   if (imageUrl) {
     const image = document.createElement("img");
     image.src = imageUrl;
-    image.alt = role === "assistant" ? "Oluşturulan görsel" : "Gönderilen fotoğraf";
+    image.alt = role === "assistant"
+      ? "Oluşturulan görsel"
+      : "Gönderilen fotoğraf";
     image.className = "chat-image";
     image.loading = "lazy";
     bubble.appendChild(image);
@@ -71,6 +75,7 @@ function renderHistory() {
     button.textContent = chat.title;
 
     button.onclick = () => {
+      activeChatId = chat.id;
       messages = [...chat.messages];
       renderChat();
       document.getElementById("sidebar").classList.remove("open");
@@ -87,10 +92,18 @@ function saveChat() {
   const title = (first?.content || "Yeni sohbet").slice(0, 34);
 
   const index = chats.findIndex(chat => chat.id === activeChatId);
-  const item = { id: activeChatId, title, messages: [...messages] };
 
-  if (index >= 0) chats[index] = item;
-  else chats.unshift(item);
+  const item = {
+    id: activeChatId,
+    title,
+    messages: [...messages]
+  };
+
+  if (index >= 0) {
+    chats[index] = item;
+  } else {
+    chats.unshift(item);
+  }
 
   chats = chats.slice(0, 20);
   renderHistory();
@@ -101,7 +114,7 @@ function renderChat() {
   welcome.style.display = messages.length ? "none" : "block";
 
   messages.forEach(message => {
-    addMessage(message.role, message.content);
+    addMessage(message.role, message.content, message.imageUrl || null);
   });
 }
 
@@ -110,10 +123,16 @@ function resizeInput() {
   input.style.height = Math.min(input.scrollHeight, 150) + "px";
 }
 
+/* FOTOĞRAF ÖNİZLEME */
+
 function showPreview(file) {
   if (!file) return;
 
-  const allowed = ["image/jpeg", "image/png", "image/webp"];
+  const allowed = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+  ];
 
   if (!allowed.includes(file.type)) {
     alert("Sadece JPG, PNG veya WEBP fotoğraf seçebilirsin.");
@@ -144,18 +163,55 @@ function showPreview(file) {
   reader.readAsDataURL(file);
 }
 
-uploadBtn.onclick = () => imageInput.click();
+function closeToolsMenu() {
+  toolsMenu.hidden = true;
+  uploadBtn.classList.remove("active");
+}
+
+uploadBtn.onclick = event => {
+  event.stopPropagation();
+  toolsMenu.hidden = !toolsMenu.hidden;
+  uploadBtn.classList.toggle("active", !toolsMenu.hidden);
+};
+
+chooseImageBtn.onclick = () => {
+  closeToolsMenu();
+  imageInput.click();
+};
+
+cameraBtn.onclick = () => {
+  closeToolsMenu();
+  cameraInput.click();
+};
+
+generateMenuBtn.onclick = () => {
+  closeToolsMenu();
+  generateBtn.click();
+};
 
 imageInput.onchange = () => {
   showPreview(imageInput.files[0]);
   imageInput.value = "";
 };
 
+cameraInput.onchange = () => {
+  showPreview(cameraInput.files[0]);
+  cameraInput.value = "";
+};
+
+document.addEventListener("click", event => {
+  if (!event.target.closest(".tools-wrap")) {
+    closeToolsMenu();
+  }
+});
+
 removeImage.onclick = () => {
   pendingImage = null;
   preview.hidden = true;
   previewImg.removeAttribute("src");
 };
+
+/* MESAJ GÖNDERME */
 
 async function sendMessage() {
   const text = input.value.trim();
@@ -165,7 +221,11 @@ async function sendMessage() {
   const messageText = text || "Bu fotoğrafı incele ve açıkla.";
   const imageToSend = pendingImage;
 
-  messages.push({ role: "user", content: messageText });
+  messages.push({
+    role: "user",
+    content: messageText
+  });
+
   addMessage("user", messageText, imageToSend?.previewUrl);
 
   input.value = "";
@@ -184,13 +244,17 @@ async function sendMessage() {
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({
         messages,
-        image: imageToSend ? {
-          mimeType: imageToSend.mimeType,
-          data: imageToSend.data
-        } : null
+        image: imageToSend
+          ? {
+              mimeType: imageToSend.mimeType,
+              data: imageToSend.data
+            }
+          : null
       })
     });
 
@@ -200,12 +264,18 @@ async function sendMessage() {
       throw new Error(data.error || "Sunucu hatası: " + response.status);
     }
 
-    if (!data.reply) throw new Error("Boş yanıt geldi.");
+    if (!data.reply) {
+      throw new Error("Boş yanıt geldi.");
+    }
 
     bubble.classList.remove("typing");
     bubble.textContent = data.reply;
 
-    messages.push({ role: "assistant", content: data.reply });
+    messages.push({
+      role: "assistant",
+      content: data.reply
+    });
+
     saveChat();
 
   } catch (error) {
@@ -232,7 +302,8 @@ input.addEventListener("keydown", event => {
 
 input.addEventListener("input", resizeInput);
 
-// GÖRSEL OLUŞTURMA
+/* GÖRSEL OLUŞTURMA */
+
 generateBtn.onclick = async () => {
   const prompt = input.value.trim();
 
@@ -246,6 +317,7 @@ generateBtn.onclick = async () => {
 
   generateBtn.disabled = true;
   sendBtn.disabled = true;
+
   input.value = "";
   resizeInput();
 
@@ -255,7 +327,9 @@ generateBtn.onclick = async () => {
   try {
     const response = await fetch("/api/generate-image", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json"
+      },
       body: JSON.stringify({ prompt })
     });
 
@@ -265,7 +339,9 @@ generateBtn.onclick = async () => {
       throw new Error(data.error || "Görsel oluşturulamadı.");
     }
 
-    if (!data.image) throw new Error("Görsel verisi alınamadı.");
+    if (!data.image) {
+      throw new Error("Görsel verisi alınamadı.");
+    }
 
     bubble.classList.remove("typing");
     bubble.textContent = "İstediğin görsel hazır!";
@@ -273,7 +349,8 @@ generateBtn.onclick = async () => {
     const image = document.createElement("img");
     image.className = "chat-image generated-image";
     image.alt = "Pelikan AI tarafından oluşturulan görsel";
-    image.src = `data:${data.mimeType};base64,${data.image}`;
+    image.src = `data:${data.mimeType || "image/png"};base64,${data.image}`;
+
     bubble.appendChild(image);
 
     const download = document.createElement("a");
@@ -281,6 +358,7 @@ generateBtn.onclick = async () => {
     download.className = "download-image";
     download.href = image.src;
     download.download = "pelikan-ai-gorsel.png";
+
     bubble.appendChild(download);
 
   } catch (error) {
@@ -294,37 +372,44 @@ generateBtn.onclick = async () => {
   }
 };
 
-// HAZIR ÖNERİLER
+/* HAZIR ÖNERİLER */
+
 document.querySelectorAll("[data-prompt]").forEach(button => {
   button.onclick = () => {
     input.value = button.dataset.prompt;
+    resizeInput();
     sendMessage();
   };
 });
 
-// YENİ SOHBET
+/* YENİ SOHBET */
+
 document.getElementById("newChat").onclick = () => {
   if (messages.length) saveChat();
 
   messages = [];
   activeChatId = String(Date.now());
+
   renderChat();
 
   document.getElementById("sidebar").classList.remove("open");
   input.focus();
 };
 
-// MOBİL MENÜ
+/* MOBİL MENÜ */
+
 document.getElementById("menuBtn").onclick = () => {
   document.getElementById("sidebar").classList.toggle("open");
 };
 
-// TÜRKÇE SESLE YAZMA
+/* TÜRKÇE SESLE YAZMA */
+
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if (SpeechRecognition) {
   recognition = new SpeechRecognition();
+
   recognition.lang = "tr-TR";
   recognition.continuous = true;
   recognition.interimResults = true;
@@ -332,6 +417,7 @@ if (SpeechRecognition) {
   recognition.onstart = () => {
     isRecording = true;
     speechBaseValue = input.value.trim();
+
     micBtn.classList.add("recording");
     micBtn.textContent = "⏹";
     micStatus.textContent = "Dinliyorum…";
@@ -343,12 +429,19 @@ if (SpeechRecognition) {
 
     for (let i = 0; i < event.results.length; i++) {
       const result = event.results[i];
-      if (result.isFinal) finalText += result[0].transcript + " ";
-      else interimText += result[0].transcript;
+
+      if (result.isFinal) {
+        finalText += result[0].transcript + " ";
+      } else {
+        interimText += result[0].transcript;
+      }
     }
 
-    input.value = [speechBaseValue, finalText.trim(), interimText.trim()]
-      .filter(Boolean).join(" ");
+    input.value = [
+      speechBaseValue,
+      finalText.trim(),
+      interimText.trim()
+    ].filter(Boolean).join(" ");
 
     resizeInput();
   };
@@ -363,13 +456,14 @@ if (SpeechRecognition) {
   recognition.onend = () => {
     isRecording = false;
     micBtn.classList.remove("recording");
-    micBtn.textContent = "🎙️";
+    micBtn.textContent = "🎤";
     micStatus.textContent = "Konuşarak yaz";
   };
 
   micBtn.onclick = () => {
-    if (isRecording) recognition.stop();
-    else {
+    if (isRecording) {
+      recognition.stop();
+    } else {
       try {
         recognition.start();
       } catch (error) {
@@ -377,7 +471,13 @@ if (SpeechRecognition) {
       }
     }
   };
+
 } else {
   micBtn.disabled = true;
   micStatus.textContent = "Tarayıcı sesle yazmayı desteklemiyor.";
 }
+
+/* İLK AÇILIŞ */
+
+renderHistory();
+resizeInput();
