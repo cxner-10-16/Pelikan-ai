@@ -296,7 +296,6 @@ async function sendMessage() {
     bubble.classList.remove("typing");
     bubble.textContent = "Hata: " + error.message;
     console.error(error);
-
     messages.pop();
   } finally {
     sendBtn.disabled = false;
@@ -416,86 +415,108 @@ document.getElementById("menuBtn").onclick = () => {
   document.getElementById("sidebar").classList.toggle("open");
 };
 
-/* TÜRKÇE MİKROFON */
+/* TÜRKÇE MİKROFON - DÜZELTİLMİŞ */
 
 const SpeechRecognition =
   window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function updateMicStatus(message) {
+  if (micStatus) {
+    micStatus.textContent = message;
+  }
+}
+
+function resetMic() {
+  isRecording = false;
+
+  micBtn.classList.remove("recording");
+  micBtn.textContent = "🎤";
+
+  updateMicStatus("Konuşarak yaz");
+}
 
 if (SpeechRecognition) {
   recognition = new SpeechRecognition();
 
   recognition.lang = "tr-TR";
-  recognition.continuous = false;
+  recognition.continuous = true;
   recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
 
   recognition.onstart = () => {
     isRecording = true;
-    speechBaseValue = input.value.trim();
 
     micBtn.classList.add("recording");
     micBtn.textContent = "⏹";
-    micStatus.textContent = "Dinliyorum...";
+
+    updateMicStatus("Dinliyorum... Durdurmak için bas");
   };
 
   recognition.onresult = event => {
-    let finalText = "";
-    let interimText = "";
+    let spokenText = "";
 
     for (let i = 0; i < event.results.length; i++) {
-      const result = event.results[i];
-
-      if (result.isFinal) {
-        finalText += result[0].transcript + " ";
-      } else {
-        interimText += result[0].transcript;
-      }
+      spokenText += event.results[i][0].transcript + " ";
     }
 
     input.value = [
       speechBaseValue,
-      finalText.trim(),
-      interimText.trim()
+      spokenText.trim()
     ].filter(Boolean).join(" ");
 
     resizeInput();
   };
 
   recognition.onerror = event => {
-    micStatus.textContent =
-      event.error === "not-allowed"
-        ? "Mikrofon izni verilmedi."
-        : "Ses tanıma hatası: " + event.error;
+    console.error("Mikrofon hatası:", event.error);
+
+    if (event.error === "not-allowed") {
+      updateMicStatus("Mikrofon izni verilmedi.");
+    } else if (event.error === "no-speech") {
+      updateMicStatus("Ses algılanmadı.");
+    } else {
+      updateMicStatus("Ses tanıma hatası: " + event.error);
+    }
   };
 
   recognition.onend = () => {
-    isRecording = false;
-
-    micBtn.classList.remove("recording");
-    micBtn.textContent = "🎤";
-    
-    if (micStatus) {
-      micStatus.textContent = "Konuşarak yaz";
-    }
+    resetMic();
   };
 
   micBtn.onclick = () => {
     if (isRecording) {
-      recognition.stop();
+      updateMicStatus("Durduruluyor...");
+
+      try {
+        recognition.stop();
+      } catch (error) {
+        console.error(error);
+        resetMic();
+      }
+
       return;
     }
 
+    speechBaseValue = input.value.trim();
+    isRecording = true;
+
     try {
       recognition.start();
+
+      micBtn.classList.add("recording");
+      micBtn.textContent = "⏹";
+
+      updateMicStatus("Mikrofon açılıyor...");
     } catch (error) {
-      micStatus.textContent = "Mikrofon başlatılamadı.";
       console.error(error);
+      resetMic();
+      updateMicStatus("Mikrofon başlatılamadı. Tekrar dene.");
     }
   };
 
 } else {
   micBtn.disabled = true;
-  micStatus.textContent =
-    "Tarayıcın sesle yazmayı desteklemiyor.";
+  updateMicStatus("Tarayıcın sesle yazmayı desteklemiyor.");
 }
 
 /* İLK AÇILIŞ */
