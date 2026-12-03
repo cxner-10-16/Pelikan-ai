@@ -1,11 +1,14 @@
-const input = document.getElementById("messageInput");
-const messagesEl = document.getElementById("messages");
-const welcome = document.getElementById("welcome");
-const sendBtn = document.getElementById("sendBtn");
-const historyEl = document.getElementById("history");
 
 const imageInput = document.getElementById("imageInput");
+const cameraInput = document.getElementById("cameraInput");
+
 const uploadBtn = document.getElementById("uploadBtn");
+const toolsMenu = document.getElementById("toolsMenu");
+
+const chooseImageBtn = document.getElementById("chooseImageBtn");
+const cameraBtn = document.getElementById("cameraBtn");
+const generateMenuBtn = document.getElementById("generateMenuBtn");
+
 const preview = document.getElementById("imagePreview");
 const previewImg = document.getElementById("previewImg");
 const removeImage = document.getElementById("removeImage");
@@ -13,6 +16,7 @@ const generateBtn = document.getElementById("generateBtn");
 
 const micBtn = document.getElementById("micBtn");
 const micStatus = document.getElementById("micStatus");
+
 
 let messages = [];
 let chats = [];
