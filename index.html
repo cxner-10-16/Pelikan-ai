@@ -1,111 +1,77 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101827">
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111014">
   <title>Pelikan AI</title>
-
-  <link rel="icon" type="image/png" href="pelikan-logo.png">
-  <link rel="apple-touch-icon" href="pelikan-logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-  <div class="app">
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-logo">P</span> Pelikan AI</div>
+    <button class="new-chat" id="newChat">＋ Yeni sohbet</button>
+    <p class="history-title">SOHBETLER</p>
+    <div id="history" class="history"></div>
+    <div class="sidebar-bottom">Pelikan AI · Akıllı asistan</div>
+  </aside>
 
-    <aside class="sidebar">
+  <main class="main">
+    <header class="topbar">
+      <button id="menuBtn" class="menu">☰</button>
+      <strong>Pelikan AI</strong>
+      <span class="online">● Çevrimiçi</span>
+    </header>
 
-      <div class="brand">
-        <img class="brand-mark" src="pelikan-logo.png" alt="Pelikan AI">
-        <span>Pelikan <b>AI</b></span>
-      </div>
-
-      <button class="new-chat" id="newChat">＋ Yeni sohbet</button>
-
-      <div class="side-label">SOHBETLER</div>
-
-      <div id="history" class="history"></div>
-
-      <div class="side-bottom">
-        <span class="status-dot"></span> Pelikan AI
-      </div>
-
-    </aside>
-
-    <main class="main">
-
-      <header class="topbar">
-
-        <button class="menu" id="menuBtn" aria-label="Menüyü aç">☰</button>
-
-        <div class="mobile-brand">
-          Pelikan <b>AI</b>
+    <section class="conversation" id="conversation">
+      <div class="welcome" id="welcome">
+        <div class="welcome-logo">P</div>
+        <h1>Merhaba! Ben Pelikan AI.</h1>
+        <p>Bugün sana nasıl yardımcı olabilirim?</p>
+        <div class="suggestions">
+          <button data-prompt="Bana bir web sitesi yapmayı öğret.">🌐 Web sitesi yap</button>
+          <button data-prompt="Bana yaratıcı bir proje fikri öner.">💡 Fikir üret</button>
+          <button data-prompt="JavaScript öğrenmeme yardım et.">💻 Kod öğren</button>
         </div>
+      </div>
+      <div id="messages" class="messages"></div>
+    </section>
 
-        <span class="model-tag"><i></i> Akıllı asistan</span>
+    <footer class="composer">
+      <div id="imagePreview" class="image-preview" hidden>
+        <img id="previewImg" alt="Fotoğraf önizlemesi">
+        <button id="removeImage">×</button>
+      </div>
 
-      </header>
+      <div class="input-wrap">
+        <textarea id="messageInput" rows="1"
+          placeholder="Pelikan AI'ya bir şey sor..."></textarea>
 
-      <section class="conversation" id="conversation">
-
-        <div class="welcome" id="welcome">
-
-          <img class="welcome-logo"
-               src="pelikan-logo.png"
-               alt="Pelikan AI Logo">
-
-          <h1>Merhaba, ben <span>Pelikan AI</span></h1>
-
-          <p>Bugün ne hakkında konuşmak istersin?</p>
-
-          <div class="suggestions">
-
-            <button data-prompt="Bana yeni bir proje fikri öner">
-              💡 Bir fikir bul
-            </button>
-
-            <button data-prompt="Bu konuyu basitçe açıkla: yapay zekâ">
-              📘 Bir konuyu öğren
-            </button>
-
-            <button data-prompt="Bir web sitesi yapmak için yol haritası hazırla">
-              🧩 Bir plan hazırla
-            </button>
-
+        <div class="composer-toolbar">
+          <div class="toolbar-left">
+            <div class="tools-wrap">
+              <button id="uploadBtn" type="button">＋</button>
+              <div id="toolsMenu" class="tools-menu" hidden>
+                <button id="chooseImageBtn" type="button">🖼️ Fotoğraf seç</button>
+                <button id="cameraBtn" type="button">📷 Kamera aç</button>
+                <button id="generateMenuBtn" type="button">🎨 Görsel oluştur</button>
+              </div>
+            </div>
+            <button id="micBtn" type="button">🎤</button>
+            <span id="micStatus">Konuşarak yaz</span>
           </div>
-
+          <button id="sendBtn" type="button">➤</button>
         </div>
+      </div>
 
-        <div id="messages" class="messages"></div>
-
-      </section>
-
-      <form id="chatForm" class="composer">
-
-        <div class="input-wrap">
-
-          <textarea id="prompt"
-                    rows="1"
-                    placeholder="Pelikan AI'ye mesaj yaz..."
-                    maxlength="4000"></textarea>
-
-          <button id="sendBtn" type="submit" aria-label="Gönder">
-            ➤
-          </button>
-
-        </div>
-
-        <p>Pelikan AI bazen hata yapabilir. Önemli bilgileri kontrol et.</p>
-
-      </form>
-
-    </main>
-
-  </div>
-
-  <script src="app.js"></script>
-
+      <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+      <button id="generateBtn" type="button" hidden>Görsel oluştur</button>
+      <p class="disclaimer">Pelikan AI bazen hatalı cevaplar verebilir.</p>
+    </footer>
+  </main>
+</div>
+<script src="app.js"></script>
 </body>
 </html>
