@@ -1,4 +1,3 @@
-
 :root {
   color-scheme: dark;
   --bg: #111014;
@@ -416,5 +415,155 @@ textarea::placeholder {
 
   .composer {
     width: calc(100% - 24px);
+  }
+}
+
+/* PELIKAN AI - FOTOĞRAF VE GÖRSEL ÖZELLİKLERİ */
+
+.composer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.left-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#uploadBtn,
+#micBtn,
+#generateBtn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #302442;
+  color: white;
+  font-size: 19px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+#uploadBtn:hover,
+#micBtn:hover,
+#generateBtn:hover {
+  border-color: var(--purple);
+  background: #403052;
+}
+
+#sendBtn {
+  flex-shrink: 0;
+}
+
+#micBtn.recording {
+  background: #923e58;
+  border-color: #c45b79;
+  animation: micPulse 1.2s infinite;
+}
+
+#micStatus {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+#generateBtn {
+  background: #49336b;
+}
+
+#generateBtn:disabled,
+#sendBtn:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.image-preview {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  margin-bottom: 10px;
+}
+
+.image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+#removeImage {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 25px;
+  height: 25px;
+  border: 0;
+  border-radius: 50%;
+  background: #a33c50;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.chat-image {
+  display: block;
+  width: auto;
+  max-width: min(100%, 420px);
+  max-height: 420px;
+  margin-top: 12px;
+  border-radius: 14px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+}
+
+.generated-image {
+  background: #19171f;
+}
+
+.download-image {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--purple);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.download-image:hover {
+  text-decoration: underline;
+}
+
+@keyframes micPulse {
+  0%, 100% { box-shadow: 0 0 0 0 #c45b7940; }
+  50% { box-shadow: 0 0 0 6px #c45b7900; }
+}
+
+@media (max-width: 500px) {
+  #micStatus {
+    display: none;
+  }
+
+  .composer-actions {
+    gap: 5px;
+  }
+
+  .left-actions {
+    gap: 5px;
+  }
+
+  #uploadBtn,
+  #micBtn,
+  #generateBtn,
+  #sendBtn {
+    width: 37px;
+    height: 37px;
+  }
+
+  .chat-image {
+    max-height: 300px;
   }
 }
