@@ -3,12 +3,26 @@ const messagesEl = document.getElementById("messages");
 const welcome = document.getElementById("welcome");
 const sendBtn = document.getElementById("sendBtn");
 const historyEl = document.getElementById("history");
-const menuBtn = document.getElementById("menuBtn");
+
+const imageInput = document.getElementById("imageInput");
+const uploadBtn = document.getElementById("uploadBtn");
+const preview = document.getElementById("imagePreview");
+const previewImg = document.getElementById("previewImg");
+const removeImage = document.getElementById("removeImage");
+const generateBtn = document.getElementById("generateBtn");
+
+const micBtn = document.getElementById("micBtn");
+const micStatus = document.getElementById("micStatus");
 
 let messages = [];
 let chats = [];
+let pendingImage = null;
+let activeChatId = String(Date.now());
+let recognition = null;
+let isRecording = false;
+let speechBaseValue = "";
 
-function addMessage(role, content) {
+function addMessage(role, content, imageUrl = null) {
   welcome.style.display = "none";
 
   const row = document.createElement("div");
@@ -20,44 +34,62 @@ function addMessage(role, content) {
 
   const bubble = document.createElement("div");
   bubble.className = "bubble";
-  bubble.textContent = content;
+
+  if (content) {
+    const text = document.createElement("div");
+    text.textContent = content;
+    bubble.appendChild(text);
+  }
+
+  if (imageUrl) {
+    const image = document.createElement("img");
+    image.src = imageUrl;
+    image.alt = role === "assistant" ? "Oluşturulan görsel" : "Gönderilen fotoğraf";
+    image.className = "chat-image";
+    image.loading = "lazy";
+    bubble.appendChild(image);
+  }
 
   row.append(avatar, bubble);
   messagesEl.appendChild(row);
 
-  document.getElementById("conversation").scrollTop =
-    document.getElementById("conversation").scrollHeight;
+  const conversation = document.getElementById("conversation");
+  conversation.scrollTop = conversation.scrollHeight;
 
   return bubble;
 }
 
-function saveChat() {
-  if (!messages.length) return;
-
-  const title = (
-    messages.find(m => m.role === "user")?.content || "Yeni sohbet"
-  ).slice(0, 34);
-
-  chats.unshift({
-    title,
-    messages: [...messages]
-  });
-
-  chats = chats.slice(0, 15);
-
+function renderHistory() {
   historyEl.replaceChildren();
 
-  chats.forEach((chat, index) => {
+  chats.forEach(chat => {
     const button = document.createElement("button");
     button.textContent = chat.title;
 
     button.onclick = () => {
       messages = [...chat.messages];
       renderChat();
+      document.getElementById("sidebar").classList.remove("open");
     };
 
     historyEl.appendChild(button);
   });
+}
+
+function saveChat() {
+  if (!messages.length) return;
+
+  const first = messages.find(m => m.role === "user");
+  const title = (first?.content || "Yeni sohbet").slice(0, 34);
+
+  const index = chats.findIndex(chat => chat.id === activeChatId);
+  const item = { id: activeChatId, title, messages: [...messages] };
+
+  if (index >= 0) chats[index] = item;
+  else chats.unshift(item);
+
+  chats = chats.slice(0, 20);
+  renderHistory();
 }
 
 function renderChat() {
@@ -69,21 +101,78 @@ function renderChat() {
   });
 }
 
-async function send(text) {
-  text = text.trim();
+function resizeInput() {
+  input.style.height = "auto";
+  input.style.height = Math.min(input.scrollHeight, 150) + "px";
+}
 
-  if (!text || sendBtn.disabled) return;
+function showPreview(file) {
+  if (!file) return;
 
-  messages.push({
-    role: "user",
-    content: text
-  });
+  const allowed = ["image/jpeg", "image/png", "image/webp"];
 
-  addMessage("user", text);
+  if (!allowed.includes(file.type)) {
+    alert("Sadece JPG, PNG veya WEBP fotoğraf seçebilirsin.");
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    alert("Fotoğraf en fazla 5 MB olabilir.");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const dataUrl = reader.result;
+    const base64 = dataUrl.split(",")[1];
+
+    pendingImage = {
+      mimeType: file.type,
+      data: base64,
+      previewUrl: dataUrl
+    };
+
+    previewImg.src = dataUrl;
+    preview.hidden = false;
+  };
+
+  reader.readAsDataURL(file);
+}
+
+uploadBtn.onclick = () => imageInput.click();
+
+imageInput.onchange = () => {
+  showPreview(imageInput.files[0]);
+  imageInput.value = "";
+};
+
+removeImage.onclick = () => {
+  pendingImage = null;
+  preview.hidden = true;
+  previewImg.removeAttribute("src");
+};
+
+async function sendMessage() {
+  const text = input.value.trim();
+
+  if ((!text && !pendingImage) || sendBtn.disabled) return;
+
+  const messageText = text || "Bu fotoğrafı incele ve açıkla.";
+  const imageToSend = pendingImage;
+
+  messages.push({ role: "user", content: messageText });
+  addMessage("user", messageText, imageToSend?.previewUrl);
 
   input.value = "";
-  input.style.height = "auto";
+  resizeInput();
+
+  pendingImage = null;
+  preview.hidden = true;
+  previewImg.removeAttribute("src");
+
   sendBtn.disabled = true;
+  generateBtn.disabled = true;
 
   const bubble = addMessage("assistant", "Yanıt hazırlanıyor…");
   bubble.classList.add("typing");
@@ -91,10 +180,14 @@ async function send(text) {
   try {
     const response = await fetch("/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ messages })
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages,
+        image: imageToSend ? {
+          mimeType: imageToSend.mimeType,
+          data: imageToSend.data
+        } : null
+      })
     });
 
     const data = await response.json();
@@ -103,72 +196,184 @@ async function send(text) {
       throw new Error(data.error || "Sunucu hatası: " + response.status);
     }
 
-    if (!data.reply) {
-      throw new Error("Sunucudan boş yanıt geldi.");
-    }
+    if (!data.reply) throw new Error("Boş yanıt geldi.");
 
     bubble.classList.remove("typing");
     bubble.textContent = data.reply;
 
-    messages.push({
-      role: "assistant",
-      content: data.reply
-    });
-
+    messages.push({ role: "assistant", content: data.reply });
     saveChat();
 
   } catch (error) {
     bubble.classList.remove("typing");
     bubble.textContent = "Hata: " + error.message;
-
-    console.error("Pelikan AI hatası:", error);
+    console.error(error);
 
     messages.pop();
-
   } finally {
     sendBtn.disabled = false;
+    generateBtn.disabled = false;
     input.focus();
   }
 }
 
-// Gönder butonu
-sendBtn.addEventListener("click", () => {
-  send(input.value);
-});
+sendBtn.onclick = sendMessage;
 
-// Enter ile gönder
 input.addEventListener("keydown", event => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
-    send(input.value);
+    sendMessage();
   }
 });
 
-// Yazı alanı yüksekliği
-input.addEventListener("input", () => {
-  input.style.height = "auto";
-  input.style.height =
-    Math.min(input.scrollHeight, 160) + "px";
-});
+input.addEventListener("input", resizeInput);
 
-// Hazır öneriler
+// GÖRSEL OLUŞTURMA
+generateBtn.onclick = async () => {
+  const prompt = input.value.trim();
+
+  if (!prompt) {
+    alert("Önce nasıl bir görsel istediğini yaz.");
+    input.focus();
+    return;
+  }
+
+  if (generateBtn.disabled) return;
+
+  generateBtn.disabled = true;
+  sendBtn.disabled = true;
+  input.value = "";
+  resizeInput();
+
+  const bubble = addMessage("assistant", "Görselin hazırlanıyor…");
+  bubble.classList.add("typing");
+
+  try {
+    const response = await fetch("/api/generate-image", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prompt })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Görsel oluşturulamadı.");
+    }
+
+    if (!data.image) throw new Error("Görsel verisi alınamadı.");
+
+    bubble.classList.remove("typing");
+    bubble.textContent = "İstediğin görsel hazır!";
+
+    const image = document.createElement("img");
+    image.className = "chat-image generated-image";
+    image.alt = "Pelikan AI tarafından oluşturulan görsel";
+    image.src = `data:${data.mimeType};base64,${data.image}`;
+    bubble.appendChild(image);
+
+    const download = document.createElement("a");
+    download.textContent = "Görseli kaydet";
+    download.className = "download-image";
+    download.href = image.src;
+    download.download = "pelikan-ai-gorsel.png";
+    bubble.appendChild(download);
+
+  } catch (error) {
+    bubble.classList.remove("typing");
+    bubble.textContent = "Görsel oluşturma hatası: " + error.message;
+    console.error(error);
+  } finally {
+    generateBtn.disabled = false;
+    sendBtn.disabled = false;
+    input.focus();
+  }
+};
+
+// HAZIR ÖNERİLER
 document.querySelectorAll("[data-prompt]").forEach(button => {
-  button.addEventListener("click", () => {
-    send(button.dataset.prompt);
-  });
+  button.onclick = () => {
+    input.value = button.dataset.prompt;
+    sendMessage();
+  };
 });
 
-// Yeni sohbet
+// YENİ SOHBET
 document.getElementById("newChat").onclick = () => {
-  saveChat();
+  if (messages.length) saveChat();
+
   messages = [];
+  activeChatId = String(Date.now());
   renderChat();
 
-  document.querySelector(".sidebar").classList.remove("open");
+  document.getElementById("sidebar").classList.remove("open");
   input.focus();
 };
 
-// Mobil menü
-menuBtn.onclick = () => {
-  document.querySelector(".sidebar").classList.toggle("open");
+// MOBİL MENÜ
+document.getElementById("menuBtn").onclick = () => {
+  document.getElementById("sidebar").classList.toggle("open");
 };
+
+// TÜRKÇE SESLE YAZMA
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "tr-TR";
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onstart = () => {
+    isRecording = true;
+    speechBaseValue = input.value.trim();
+    micBtn.classList.add("recording");
+    micBtn.textContent = "⏹";
+    micStatus.textContent = "Dinliyorum…";
+  };
+
+  recognition.onresult = event => {
+    let finalText = "";
+    let interimText = "";
+
+    for (let i = 0; i < event.results.length; i++) {
+      const result = event.results[i];
+      if (result.isFinal) finalText += result[0].transcript + " ";
+      else interimText += result[0].transcript;
+    }
+
+    input.value = [speechBaseValue, finalText.trim(), interimText.trim()]
+      .filter(Boolean).join(" ");
+
+    resizeInput();
+  };
+
+  recognition.onerror = event => {
+    micStatus.textContent =
+      event.error === "not-allowed"
+        ? "Mikrofon izni verilmedi."
+        : "Ses tanıma hatası: " + event.error;
+  };
+
+  recognition.onend = () => {
+    isRecording = false;
+    micBtn.classList.remove("recording");
+    micBtn.textContent = "🎙️";
+    micStatus.textContent = "Konuşarak yaz";
+  };
+
+  micBtn.onclick = () => {
+    if (isRecording) recognition.stop();
+    else {
+      try {
+        recognition.start();
+      } catch (error) {
+        micStatus.textContent = "Mikrofon başlatılamadı.";
+      }
+    }
+  };
+} else {
+  micBtn.disabled = true;
+  micStatus.textContent = "Tarayıcı sesle yazmayı desteklemiyor.";
+}
