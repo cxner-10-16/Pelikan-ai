@@ -1,4 +1,4 @@
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 const messageInput = $("messageInput");
 const messagesEl = $("messages");
 const welcome = $("welcome");
@@ -18,6 +18,9 @@ const micBtn = $("micBtn");
 const micStatus = $("micStatus");
 const historyEl = $("history");
 
+const PELIKAN_LOGO = "pelikan-logo.png";
+const USER_LOGO = "user-logo.png";
+
 let conversation = [];
 let selectedImage = null;
 let isSending = false;
@@ -28,16 +31,12 @@ let speechBaseValue = "";
 let finalTranscript = "";
 
 function showWelcome() {
-    if (welcome) {
-        welcome.style.display = conversation.length ? "none" : "";
-    }
+    welcome.style.display = conversation.length ? "none" : "";
 }
 
 function scrollToBottom() {
-    const conversationBox = $("conversation");
-    if (conversationBox) {
-        conversationBox.scrollTop = conversationBox.scrollHeight;
-    }
+    const box = $("conversation");
+    if (box) box.scrollTop = box.scrollHeight;
 }
 
 function addMessage(role, content, imageUrl = null) {
@@ -46,7 +45,21 @@ function addMessage(role, content, imageUrl = null) {
 
     const avatar = document.createElement("div");
     avatar.className = "avatar";
-    avatar.textContent = role === "user" ? "S" : "P";
+
+    const avatarImage = document.createElement("img");
+    avatarImage.src = role === "assistant"
+        ? PELIKAN_LOGO
+        : USER_LOGO;
+
+    avatarImage.alt = role === "assistant"
+        ? "Pelikan AI"
+        : "Kullanıcı";
+
+    avatarImage.onerror = () => {
+        avatar.textContent = role === "assistant" ? "P" : "S";
+    };
+
+    avatar.appendChild(avatarImage);
 
     const bubble = document.createElement("div");
     bubble.className = "bubble";
@@ -63,7 +76,6 @@ function addMessage(role, content, imageUrl = null) {
         image.src = imageUrl;
         image.alt = "Görsel";
         image.className = "chat-image";
-        image.loading = "lazy";
         bubble.appendChild(image);
 
         if (role === "assistant") {
@@ -82,8 +94,6 @@ function addMessage(role, content, imageUrl = null) {
 
     showWelcome();
     scrollToBottom();
-
-    return wrapper;
 }
 
 function addLoading() {
@@ -102,7 +112,6 @@ function addLoading() {
     wrapper.appendChild(avatar);
     wrapper.appendChild(bubble);
     messagesEl.appendChild(wrapper);
-
     scrollToBottom();
 }
 
@@ -116,52 +125,30 @@ function updateHistory() {
 
     historyEl.innerHTML = "";
 
-    if (!conversation.length) return;
-
-    const firstUserMessage = conversation.find(
-        item => item.role === "user"
-    );
-
-    const title = firstUserMessage
-        ? firstUserMessage.content.slice(0, 35)
-        : "Yeni sohbet";
+    const first = conversation.find(m => m.role === "user");
+    if (!first) return;
 
     const item = document.createElement("button");
     item.className = "history-item";
-    item.textContent = title || "Yeni sohbet";
-    item.type = "button";
-
+    item.textContent = first.content.slice(0, 35);
     historyEl.appendChild(item);
 }
 
 function resetImage() {
     selectedImage = null;
-
-    if (imagePreview) {
-        imagePreview.hidden = true;
-    }
-
-    if (previewImg) {
-        previewImg.src = "";
-    }
-
-    if (imageInput) imageInput.value = "";
-    if (cameraInput) cameraInput.value = "";
+    imagePreview.hidden = true;
+    previewImg.src = "";
+    imageInput.value = "";
+    cameraInput.value = "";
 }
 
 function fileToBase64(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-
-        reader.onload = () => {
-            const result = String(reader.result);
-            resolve(result.split(",")[1]);
-        };
-
-        reader.onerror = () => reject(
-            new Error("Fotoğraf okunamadı.")
+        reader.onload = () => resolve(
+            String(reader.result).split(",")[1]
         );
-
+        reader.onerror = reject;
         reader.readAsDataURL(file);
     });
 }
@@ -169,14 +156,8 @@ function fileToBase64(file) {
 async function selectImage(file) {
     if (!file) return;
 
-    const allowedTypes = [
-        "image/jpeg",
-        "image/png",
-        "image/webp"
-    ];
-
-    if (!allowedTypes.includes(file.type)) {
-        alert("Lütfen JPG, PNG veya WEBP fotoğraf seç.");
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        alert("JPG, PNG veya WEBP fotoğraf seç.");
         return;
     }
 
@@ -196,9 +177,8 @@ async function selectImage(file) {
 
         previewImg.src = selectedImage.preview;
         imagePreview.hidden = false;
-        messageInput.focus();
-    } catch (error) {
-        alert(error.message);
+    } catch {
+        alert("Fotoğraf okunamadı.");
     }
 }
 
@@ -238,9 +218,7 @@ async function sendMessage() {
     try {
         const response = await fetch("/api/chat", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 messages: conversation,
                 image: imageForRequest
@@ -266,17 +244,11 @@ async function sendMessage() {
 
     } catch (error) {
         removeLoading();
-
-        addMessage(
-            "assistant",
-            "Bir hata oluştu: " + error.message
-        );
-
         conversation.pop();
+        addMessage("assistant", "Hata: " + error.message);
     } finally {
         isSending = false;
         sendBtn.disabled = false;
-        messageInput.focus();
     }
 }
 
@@ -298,24 +270,18 @@ async function generateImage() {
     try {
         const response = await fetch("/api/generate-image", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                prompt: prompt.trim()
-            })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt: prompt.trim() })
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(
-                data.error || "Görsel oluşturulamadı."
-            );
+            throw new Error(data.error || "Görsel oluşturulamadı.");
         }
 
         if (!data.image) {
-            throw new Error("Sunucu görsel döndürmedi.");
+            throw new Error("Görsel döndürülmedi.");
         }
 
         const imageUrl = data.image.startsWith("data:")
@@ -323,35 +289,26 @@ async function generateImage() {
             : `data:${data.mimeType || "image/jpeg"};base64,${data.image}`;
 
         removeLoading();
-        addMessage(
-            "assistant",
-            "Görselin hazır!",
-            imageUrl
-        );
+        addMessage("assistant", "Görselin hazır!", imageUrl);
 
     } catch (error) {
         removeLoading();
-        addMessage(
-            "assistant",
-            "Görsel oluşturma hatası: " + error.message
-        );
+        addMessage("assistant", "Görsel hatası: " + error.message);
     } finally {
         isGenerating = false;
         generateBtn.disabled = false;
     }
 }
 
-// Gönderme
 sendBtn.addEventListener("click", sendMessage);
 
-messageInput.addEventListener("keydown", (event) => {
+messageInput.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
         sendMessage();
     }
 });
 
-// Fotoğraf menüsü
 uploadBtn.addEventListener("click", () => {
     toolsMenu.hidden = !toolsMenu.hidden;
 });
@@ -383,25 +340,15 @@ cameraInput.addEventListener("change", () => {
 
 removeImage.addEventListener("click", resetImage);
 
-// Yeni sohbet
-const newChatBtn = $("newChat");
+$("newChat").addEventListener("click", () => {
+    conversation = [];
+    messagesEl.innerHTML = "";
+    resetImage();
+    showWelcome();
+    updateHistory();
+    messageInput.value = "";
+});
 
-if (newChatBtn) {
-    newChatBtn.addEventListener("click", () => {
-        conversation = [];
-        messagesEl.innerHTML = "";
-        resetImage();
-        showWelcome();
-        updateHistory();
-
-        if (messageInput) {
-            messageInput.value = "";
-            messageInput.focus();
-        }
-    });
-}
-
-// Öneri butonları
 document.querySelectorAll("[data-prompt]").forEach(button => {
     button.addEventListener("click", () => {
         messageInput.value = button.dataset.prompt;
@@ -409,7 +356,6 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
     });
 });
 
-// Mobil menü
 const menuBtn = $("menuBtn");
 const sidebar = $("sidebar");
 
@@ -426,7 +372,6 @@ const SpeechRecognition =
 
 if (SpeechRecognition) {
     recognition = new SpeechRecognition();
-
     recognition.lang = "tr-TR";
     recognition.continuous = false;
     recognition.interimResults = true;
@@ -435,85 +380,57 @@ if (SpeechRecognition) {
         isRecording = true;
         finalTranscript = "";
         speechBaseValue = messageInput.value.trim();
-
-        micBtn.classList.add("recording");
         micStatus.textContent = "Dinliyorum...";
+        micBtn.classList.add("recording");
     };
 
-    recognition.onresult = (event) => {
-        let interimTranscript = "";
+    recognition.onresult = event => {
+        let interim = "";
 
-        for (
-            let i = event.resultIndex;
-            i < event.results.length;
-            i++
-        ) {
-            const transcript = event.results[i][0].transcript;
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            const result = event.results[i];
 
-            if (event.results[i].isFinal) {
-                finalTranscript += transcript + " ";
+            if (result.isFinal) {
+                finalTranscript += result[0].transcript + " ";
             } else {
-                interimTranscript += transcript;
+                interim += result[0].transcript;
             }
         }
 
-        const spokenText = (
-            finalTranscript + interimTranscript
-        ).trim();
-
         messageInput.value = [
             speechBaseValue,
-            spokenText
+            (finalTranscript + interim).trim()
         ].filter(Boolean).join(" ");
-
-        messageInput.dispatchEvent(
-            new Event("input", { bubbles: true })
-        );
     };
 
-    recognition.onerror = (event) => {
-        const errors = {
-            "not-allowed": "Mikrofon izni vermelisin.",
-            "no-speech": "Ses algılanamadı. Tekrar dene.",
-            "network": "Ses tanıma için internet bağlantısı gerekli."
-        };
-
+    recognition.onerror = event => {
         micStatus.textContent =
-            errors[event.error] || "Mikrofon hatası oluştu.";
+            event.error === "not-allowed"
+                ? "Mikrofon izni gerekli."
+                : "Ses tanıma hatası.";
     };
 
     recognition.onend = () => {
         isRecording = false;
         micBtn.classList.remove("recording");
-
-        if (
-            micStatus.textContent === "Dinliyorum..." ||
-            micStatus.textContent === "Mikrofon hatası oluştu."
-        ) {
-            micStatus.textContent = "Konuşarak yaz";
-        }
-
-        messageInput.focus();
+        micStatus.textContent = "Konuşarak yaz";
     };
 
     micBtn.addEventListener("click", () => {
         if (isRecording) {
             recognition.stop();
-            return;
-        }
-
-        try {
-            recognition.start();
-        } catch (error) {
-            micStatus.textContent = "Mikrofon başlatılamadı.";
+        } else {
+            try {
+                recognition.start();
+            } catch {
+                micStatus.textContent = "Mikrofon başlatılamadı.";
+            }
         }
     });
-
 } else {
     micBtn.disabled = true;
-    micStatus.textContent = "Tarayıcın sesle yazmayı desteklemiyor.";
+    micStatus.textContent = "Sesle yazma desteklenmiyor.";
 }
 
-// Başlangıç
 showWelcome();
 updateHistory();
