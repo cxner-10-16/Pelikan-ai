@@ -656,3 +656,17 @@ textarea::placeholder {
     width: 195px;
   }
 }
+.avatar {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    overflow: hidden;
+    border-radius: 50%;
+}
+
+.avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
