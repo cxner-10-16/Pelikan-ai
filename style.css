@@ -25,6 +25,11 @@ button {
   font: inherit;
 }
 
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed !important;
+}
+
 .app {
   display: flex;
   min-height: 100vh;
@@ -40,6 +45,7 @@ button {
   padding: 22px 16px;
   display: flex;
   flex-direction: column;
+  z-index: 10;
 }
 
 .brand {
@@ -49,11 +55,6 @@ button {
   font-size: 20px;
   font-weight: 750;
   padding: 0 7px 28px;
-}
-
-.brand b,
-.mobile-brand b {
-  color: var(--purple);
 }
 
 .brand-mark,
@@ -87,7 +88,7 @@ button {
   border-color: var(--purple);
 }
 
-.side-label {
+.history-title {
   color: var(--muted);
   font-size: 10px;
   letter-spacing: 1.4px;
@@ -116,11 +117,34 @@ button {
   background: var(--panel-hover);
 }
 
-.side-bottom {
+.sidebar-bottom {
   margin-top: auto;
-  color: var(--muted);
-  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 15px 8px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-bottom strong,
+.sidebar-bottom small {
+  display: block;
+}
+
+.sidebar-bottom small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.profile-avatar {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: #302442;
+  color: var(--purple);
+  border-radius: 50%;
+  font-weight: bold;
 }
 
 .status-dot {
@@ -152,22 +176,9 @@ button {
   padding: 0 25px;
 }
 
-.model-tag {
+.top-status {
   color: var(--muted);
   font-size: 12px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  padding: 7px 12px;
-  border-radius: 20px;
-}
-
-.model-tag i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  background: #8bdbad;
-  border-radius: 50%;
-  margin-right: 6px;
 }
 
 .menu,
@@ -181,6 +192,7 @@ button {
   flex: 1;
   overflow-y: auto;
   padding: 30px 20px;
+  scroll-behavior: smooth;
 }
 
 .welcome {
@@ -201,10 +213,6 @@ button {
 .welcome h1 {
   font-size: clamp(25px, 4vw, 35px);
   margin: 0 0 9px;
-}
-
-.welcome h1 span {
-  color: var(--purple);
 }
 
 .welcome p {
@@ -267,6 +275,7 @@ button {
 }
 
 .bubble {
+  min-width: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   padding: 5px 0;
@@ -291,56 +300,160 @@ button {
 }
 
 .input-wrap {
+  position: relative;
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 17px;
-  padding: 10px 11px 10px 16px;
+  border-radius: 19px;
+  padding: 12px;
   transition: .2s;
 }
 
 .input-wrap:focus-within {
   border-color: var(--purple);
+  box-shadow: 0 0 0 2px #a78bfa12;
 }
 
 textarea {
-  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  max-height: 150px;
   resize: none;
-  max-height: 160px;
   background: transparent;
   border: 0;
   outline: 0;
   color: var(--text);
   font: inherit;
-  padding: 7px 0;
+  padding: 7px 3px;
 }
 
 textarea::placeholder {
   color: #888092;
 }
 
+/* ALT ARAÇ ÇUBUĞU */
+
+.composer-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+#uploadBtn,
+#micBtn,
 #sendBtn {
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border: 0;
-  border-radius: 12px;
-  background: var(--purple-dark);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: #302442;
   color: white;
-  font-size: 21px;
+  font-size: 20px;
   cursor: pointer;
   transition: .2s;
 }
 
+#uploadBtn:hover,
+#micBtn:hover {
+  border-color: var(--purple);
+  background: #403052;
+}
+
+#uploadBtn.active {
+  background: var(--purple-dark);
+  transform: rotate(45deg);
+}
+
+#sendBtn {
+  border: 0;
+  background: var(--purple-dark);
+  font-size: 21px;
+}
+
 #sendBtn:hover {
   background: #a78bfa;
+  transform: translateY(-1px);
 }
 
 #sendBtn:disabled {
   opacity: .5;
   cursor: wait;
+}
+
+#micBtn.recording {
+  background: #923e58;
+  border-color: #c45b79;
+  animation: micPulse 1.2s infinite;
+}
+
+#micStatus {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+/* + MENÜSÜ */
+
+.tools-wrap {
+  position: relative;
+}
+
+.tools-menu {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  bottom: 52px;
+  width: 210px;
+  padding: 7px;
+  background: #211d2a;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  box-shadow: 0 12px 35px #0008;
+  animation: menuAppear .15s ease-out;
+}
+
+.tools-menu[hidden] {
+  display: none;
+}
+
+.tools-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.tools-menu button:hover {
+  background: #393044;
+}
+
+.tools-menu button span:first-child {
+  font-size: 18px;
+}
+
+#generateBtn[hidden] {
+  display: none;
 }
 
 .composer > p {
@@ -350,13 +463,101 @@ textarea::placeholder {
   margin: 9px 0 0;
 }
 
+/* FOTOĞRAF ÖNİZLEME */
+
+.image-preview {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  margin-bottom: 10px;
+}
+
+.image-preview[hidden] {
+  display: none;
+}
+
+.image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+#removeImage {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 25px;
+  height: 25px;
+  border: 0;
+  border-radius: 50%;
+  background: #a33c50;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+/* SOHBET GÖRSELLERİ */
+
+.chat-image {
+  display: block;
+  width: auto;
+  max-width: min(100%, 420px);
+  max-height: 420px;
+  margin-top: 12px;
+  border-radius: 14px;
+  object-fit: contain;
+  border: 1px solid var(--border);
+}
+
+.generated-image {
+  background: #19171f;
+}
+
+.download-image {
+  display: inline-block;
+  margin-top: 10px;
+  color: var(--purple);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.download-image:hover {
+  text-decoration: underline;
+}
+
+/* ANİMASYONLAR */
+
+@keyframes micPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 #c45b7940;
+  }
+
+  50% {
+    box-shadow: 0 0 0 6px #c45b7900;
+  }
+}
+
+@keyframes menuAppear {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* TELEFON */
 
 @media (max-width: 700px) {
   .sidebar {
     position: fixed;
-    z-index: 5;
     inset: 0 auto 0 0;
+    width: 270px;
     transform: translateX(-100%);
     transition: transform .2s;
     box-shadow: 20px 0 60px #0008;
@@ -389,7 +590,7 @@ textarea::placeholder {
     font-weight: 750;
   }
 
-  .model-tag {
+  .top-status {
     font-size: 10px;
   }
 
@@ -415,131 +616,12 @@ textarea::placeholder {
 
   .composer {
     width: calc(100% - 24px);
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
   }
-}
 
-/* PELIKAN AI - FOTOĞRAF VE GÖRSEL ÖZELLİKLERİ */
-
-.composer-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.left-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-#uploadBtn,
-#micBtn,
-#generateBtn {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: #302442;
-  color: white;
-  font-size: 19px;
-  cursor: pointer;
-  transition: .2s;
-}
-
-#uploadBtn:hover,
-#micBtn:hover,
-#generateBtn:hover {
-  border-color: var(--purple);
-  background: #403052;
-}
-
-#sendBtn {
-  flex-shrink: 0;
-}
-
-#micBtn.recording {
-  background: #923e58;
-  border-color: #c45b79;
-  animation: micPulse 1.2s infinite;
-}
-
-#micStatus {
-  font-size: 10px;
-  color: var(--muted);
-}
-
-#generateBtn {
-  background: #49336b;
-}
-
-#generateBtn:disabled,
-#sendBtn:disabled {
-  opacity: .5;
-  cursor: wait;
-}
-
-.image-preview {
-  position: relative;
-  width: 100px;
-  height: 100px;
-  margin-bottom: 10px;
-}
-
-.image-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
-
-#removeImage {
-  position: absolute;
-  top: -8px;
-  right: -8px;
-  width: 25px;
-  height: 25px;
-  border: 0;
-  border-radius: 50%;
-  background: #a33c50;
-  color: white;
-  font-size: 18px;
-  cursor: pointer;
-}
-
-.chat-image {
-  display: block;
-  width: auto;
-  max-width: min(100%, 420px);
-  max-height: 420px;
-  margin-top: 12px;
-  border-radius: 14px;
-  object-fit: contain;
-  border: 1px solid var(--border);
-}
-
-.generated-image {
-  background: #19171f;
-}
-
-.download-image {
-  display: inline-block;
-  margin-top: 10px;
-  color: var(--purple);
-  text-decoration: none;
-  font-size: 13px;
-}
-
-.download-image:hover {
-  text-decoration: underline;
-}
-
-@keyframes micPulse {
-  0%, 100% { box-shadow: 0 0 0 0 #c45b7940; }
-  50% { box-shadow: 0 0 0 6px #c45b7900; }
+  .chat-image {
+    max-height: 300px;
+  }
 }
 
 @media (max-width: 500px) {
@@ -547,23 +629,18 @@ textarea::placeholder {
     display: none;
   }
 
-  .composer-actions {
-    gap: 5px;
-  }
-
-  .left-actions {
-    gap: 5px;
+  .toolbar-left {
+    gap: 7px;
   }
 
   #uploadBtn,
   #micBtn,
-  #generateBtn,
   #sendBtn {
-    width: 37px;
-    height: 37px;
+    width: 38px;
+    height: 38px;
   }
 
-  .chat-image {
-    max-height: 300px;
+  .tools-menu {
+    width: 195px;
   }
 }
