@@ -30,6 +30,8 @@ let isRecording = false;
 let speechBaseValue = "";
 let finalTranscript = "";
 
+/* KARŞILAMA */
+
 function showWelcome() {
     welcome.style.display = conversation.length ? "none" : "";
 }
@@ -39,6 +41,8 @@ function scrollToBottom() {
     if (box) box.scrollTop = box.scrollHeight;
 }
 
+/* MESAJ EKLEME */
+
 function addMessage(role, content, imageUrl = null) {
     const wrapper = document.createElement("div");
     wrapper.className = `message ${role}`;
@@ -47,6 +51,7 @@ function addMessage(role, content, imageUrl = null) {
     avatar.className = "avatar";
 
     const avatarImage = document.createElement("img");
+
     avatarImage.src = role === "assistant"
         ? PELIKAN_LOGO
         : USER_LOGO;
@@ -96,6 +101,8 @@ function addMessage(role, content, imageUrl = null) {
     scrollToBottom();
 }
 
+/* YÜKLENİYOR */
+
 function addLoading() {
     const wrapper = document.createElement("div");
     wrapper.className = "message assistant";
@@ -112,6 +119,7 @@ function addLoading() {
     wrapper.appendChild(avatar);
     wrapper.appendChild(bubble);
     messagesEl.appendChild(wrapper);
+
     scrollToBottom();
 }
 
@@ -119,6 +127,8 @@ function removeLoading() {
     const loading = $("loadingMessage");
     if (loading) loading.remove();
 }
+
+/* SOHBET GEÇMİŞİ */
 
 function updateHistory() {
     if (!historyEl) return;
@@ -131,10 +141,17 @@ function updateHistory() {
     const item = document.createElement("button");
     item.className = "history-item";
     item.textContent = first.content.slice(0, 35);
+
     historyEl.appendChild(item);
 }
 
+/* FOTOĞRAF */
+
 function resetImage() {
+    if (selectedImage?.preview) {
+        URL.revokeObjectURL(selectedImage.preview);
+    }
+
     selectedImage = null;
     imagePreview.hidden = true;
     previewImg.src = "";
@@ -145,9 +162,11 @@ function resetImage() {
 function fileToBase64(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
+
         reader.onload = () => resolve(
             String(reader.result).split(",")[1]
         );
+
         reader.onerror = reject;
         reader.readAsDataURL(file);
     });
@@ -169,6 +188,10 @@ async function selectImage(file) {
     try {
         const base64 = await fileToBase64(file);
 
+        if (selectedImage?.preview) {
+            URL.revokeObjectURL(selectedImage.preview);
+        }
+
         selectedImage = {
             mimeType: file.type,
             data: base64,
@@ -177,10 +200,13 @@ async function selectImage(file) {
 
         previewImg.src = selectedImage.preview;
         imagePreview.hidden = false;
+
     } catch {
         alert("Fotoğraf okunamadı.");
     }
 }
+
+/* MESAJ GÖNDERME */
 
 async function sendMessage() {
     const text = messageInput.value.trim();
@@ -206,6 +232,7 @@ async function sendMessage() {
     });
 
     addMessage("user", userText, displayImage);
+
     updateHistory();
 
     messageInput.value = "";
@@ -213,12 +240,15 @@ async function sendMessage() {
 
     isSending = true;
     sendBtn.disabled = true;
+
     addLoading();
 
     try {
         const response = await fetch("/api/chat", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+                "Content-Type": "application/json"
+            },
             body: JSON.stringify({
                 messages: conversation,
                 image: imageForRequest
@@ -245,12 +275,16 @@ async function sendMessage() {
     } catch (error) {
         removeLoading();
         conversation.pop();
+
         addMessage("assistant", "Hata: " + error.message);
+
     } finally {
         isSending = false;
         sendBtn.disabled = false;
     }
 }
+
+/* GÖRSEL OLUŞTURMA */
 
 async function generateImage() {
     if (isGenerating) return;
@@ -270,8 +304,12 @@ async function generateImage() {
     try {
         const response = await fetch("/api/generate-image", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt: prompt.trim() })
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                prompt: prompt.trim()
+            })
         });
 
         const data = await response.json();
@@ -289,16 +327,24 @@ async function generateImage() {
             : `data:${data.mimeType || "image/jpeg"};base64,${data.image}`;
 
         removeLoading();
+
         addMessage("assistant", "Görselin hazır!", imageUrl);
 
     } catch (error) {
         removeLoading();
-        addMessage("assistant", "Görsel hatası: " + error.message);
+
+        addMessage(
+            "assistant",
+            "Görsel hatası: " + error.message
+        );
+
     } finally {
         isGenerating = false;
         generateBtn.disabled = false;
     }
 }
+
+/* BUTONLAR */
 
 sendBtn.addEventListener("click", sendMessage);
 
@@ -340,14 +386,20 @@ cameraInput.addEventListener("change", () => {
 
 removeImage.addEventListener("click", resetImage);
 
+/* YENİ SOHBET */
+
 $("newChat").addEventListener("click", () => {
     conversation = [];
     messagesEl.innerHTML = "";
+
     resetImage();
     showWelcome();
     updateHistory();
+
     messageInput.value = "";
 });
+
+/* ÖNERİ BUTONLARI */
 
 document.querySelectorAll("[data-prompt]").forEach(button => {
     button.addEventListener("click", () => {
@@ -355,6 +407,8 @@ document.querySelectorAll("[data-prompt]").forEach(button => {
         sendMessage();
     });
 });
+
+/* MOBİL MENÜ */
 
 const menuBtn = $("menuBtn");
 const sidebar = $("sidebar");
@@ -365,13 +419,15 @@ if (menuBtn && sidebar) {
     });
 }
 
-// Mikrofon
+/* MİKROFON */
+
 const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
 if (SpeechRecognition) {
     recognition = new SpeechRecognition();
+
     recognition.lang = "tr-TR";
     recognition.continuous = false;
     recognition.interimResults = true;
@@ -380,6 +436,7 @@ if (SpeechRecognition) {
         isRecording = true;
         finalTranscript = "";
         speechBaseValue = messageInput.value.trim();
+
         micStatus.textContent = "Dinliyorum...";
         micBtn.classList.add("recording");
     };
@@ -427,10 +484,60 @@ if (SpeechRecognition) {
             }
         }
     });
+
 } else {
     micBtn.disabled = true;
     micStatus.textContent = "Sesle yazma desteklenmiyor.";
 }
+
+/* KLAVYE AÇILINCA MAVİ IŞIK */
+
+(() => {
+    const root = document.documentElement;
+    const viewport = window.visualViewport;
+    const input = $("messageInput");
+
+    if (!input) return;
+
+    function updateKeyboardGlow() {
+        const mobile = window.matchMedia(
+            "(max-width: 700px)"
+        ).matches;
+
+        const height = viewport
+            ? viewport.height
+            : window.innerHeight;
+
+        const keyboardVisible =
+            mobile &&
+            document.activeElement === input &&
+            window.innerHeight - height > 110;
+
+        root.classList.toggle(
+            "keyboard-open",
+            Boolean(keyboardVisible)
+        );
+    }
+
+    input.addEventListener("focus", () => {
+        setTimeout(updateKeyboardGlow, 80);
+        setTimeout(updateKeyboardGlow, 250);
+    });
+
+    input.addEventListener("blur", () => {
+        setTimeout(() => {
+            root.classList.remove("keyboard-open");
+        }, 140);
+    });
+
+    if (viewport) {
+        viewport.addEventListener("resize", updateKeyboardGlow);
+    }
+
+    window.addEventListener("resize", updateKeyboardGlow);
+})();
+
+/* BAŞLAT */
 
 showWelcome();
 updateHistory();
