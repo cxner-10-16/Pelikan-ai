@@ -1,22 +1,30 @@
+
 :root {
   color-scheme: dark;
-  --bg: #111014;
-  --panel: #19171f;
-  --panel-hover: #24202d;
-  --border: #302a39;
-  --text: #f5f2fa;
-  --muted: #9992a5;
-  --purple: #a78bfa;
-  --purple-dark: #8b5cf6;
+  --bg: #080d16;
+  --panel: #131c2b;
+  --panel-hover: #202d43;
+  --border: rgba(139,160,190,.17);
+  --text: #f4f7ff;
+  --muted: #9ba9bd;
+  --purple: #70a7ff;
+  --purple-dark: #386ff5;
 }
 
 * {
   box-sizing: border-box;
 }
 
-body {
+html, body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100%;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(30,94,220,.13), transparent 42%),
+    radial-gradient(circle at 12% 12%, rgba(42,92,170,.10), transparent 30%),
+    #080d16;
   color: var(--text);
   font: 15px/1.5 Inter, system-ui, sans-serif;
 }
@@ -33,6 +41,8 @@ button:disabled {
 .app {
   display: flex;
   min-height: 100vh;
+  position: relative;
+  isolation: isolate;
 }
 
 /* SOL MENÜ */
@@ -40,12 +50,13 @@ button:disabled {
 .sidebar {
   width: 255px;
   flex-shrink: 0;
-  background: #17151c;
+  background: rgba(10,16,27,.96);
   border-right: 1px solid var(--border);
   padding: 22px 16px;
   display: flex;
   flex-direction: column;
   z-index: 10;
+  backdrop-filter: blur(18px);
 }
 
 .brand {
@@ -55,9 +66,8 @@ button:disabled {
   font-size: 20px;
   font-weight: 750;
   padding: 0 7px 28px;
+  letter-spacing: -.4px;
 }
-
-/* PELIKAN AI LOGO - SIDEBAR */
 
 .brand-mark {
   display: block;
@@ -65,19 +75,16 @@ button:disabled {
   height: 45px;
   min-width: 72px;
   object-fit: contain;
-  object-position: center;
   border-radius: 0;
   background: transparent;
-  border: none;
-  box-shadow: none;
 }
 
 .new-chat {
   padding: 12px;
-  border: 1px solid var(--border);
-  background: var(--panel);
+  border: 1px solid rgba(104,151,255,.25);
+  background: linear-gradient(120deg,rgba(41,92,190,.18),rgba(48,63,94,.18));
   color: var(--text);
-  border-radius: 11px;
+  border-radius: 13px;
   text-align: left;
   cursor: pointer;
   transition: .2s;
@@ -141,8 +148,8 @@ button:disabled {
   height: 36px;
   display: grid;
   place-items: center;
-  background: #302442;
-  color: var(--purple);
+  background: #244b91;
+  color: white;
   border-radius: 50%;
   font-weight: bold;
 }
@@ -151,9 +158,10 @@ button:disabled {
   display: inline-block;
   width: 8px;
   height: 8px;
-  background: #8bdbad;
+  background: #56d6a0;
   border-radius: 50%;
   margin-right: 7px;
+  box-shadow: 0 0 12px #56d6a080;
 }
 
 /* ANA EKRAN */
@@ -174,6 +182,8 @@ button:disabled {
   align-items: center;
   justify-content: space-between;
   padding: 0 25px;
+  background: rgba(8,13,22,.75);
+  backdrop-filter: blur(16px);
 }
 
 .top-status {
@@ -197,32 +207,28 @@ button:disabled {
 
 .welcome {
   max-width: 700px;
-  margin: 10vh auto 0;
+  margin: clamp(55px, 11vh, 125px) auto 0;
   text-align: center;
+  padding: 0 10px;
 }
-
-/* PELIKAN AI LOGO - ANA EKRAN */
 
 .welcome-logo {
   display: block;
-  width: min(260px, 75vw);
+  width: min(190px,58vw);
   height: auto;
-  aspect-ratio: auto;
   margin: 0 auto 24px;
   object-fit: contain;
-  object-position: center;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
+  filter: drop-shadow(0 12px 35px rgba(52,113,255,.22));
 }
 
 .welcome h1 {
-  font-size: clamp(25px, 4vw, 35px);
+  font-size: clamp(25px,4vw,35px);
   margin: 0 0 9px;
+  letter-spacing: -1.2px;
 }
 
 .welcome p {
-  color: var(--muted);
+  color: #aab8ce;
   margin-bottom: 30px;
 }
 
@@ -234,11 +240,11 @@ button:disabled {
 }
 
 .suggestions button {
-  background: var(--panel);
+  background: rgba(19,28,43,.85);
   border: 1px solid var(--border);
   color: #e8e1f0;
   padding: 12px 15px;
-  border-radius: 12px;
+  border-radius: 16px;
   cursor: pointer;
   transition: .2s;
 }
@@ -246,6 +252,7 @@ button:disabled {
 .suggestions button:hover {
   background: var(--panel-hover);
   border-color: var(--purple);
+  transform: translateY(-3px);
 }
 
 /* MESAJLAR */
@@ -259,24 +266,33 @@ button:disabled {
 
 .message {
   display: flex;
-  gap: 12px;
+  gap: 13px;
   align-items: flex-start;
 }
 
 .avatar {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 11px;
-  background: #302442;
-  color: var(--purple);
+  border-radius: 50%;
+  background: linear-gradient(145deg,#244b91,#182d55);
+  color: white;
   font-weight: 800;
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
 }
 
 .message.user .avatar {
-  background: #292630;
+  background: #263244;
   color: white;
 }
 
@@ -288,8 +304,15 @@ button:disabled {
   line-height: 1.75;
 }
 
+.message.user .bubble {
+  background: rgba(29,43,65,.85);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 11px 15px;
+}
+
 .message.assistant .bubble {
-  color: #e6e0ed;
+  color: #e7eefb;
 }
 
 .typing {
@@ -300,7 +323,9 @@ button:disabled {
 /* MESAJ KUTUSU */
 
 .composer {
-  width: min(790px, calc(100% - 36px));
+  position: relative;
+  z-index: 3;
+  width: min(790px,calc(100% - 36px));
   margin: 0 auto;
   padding: 12px 0 18px;
 }
@@ -310,16 +335,19 @@ button:disabled {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 19px;
-  padding: 12px;
-  transition: .2s;
+  background: rgba(17,25,39,.96);
+  border: 1px solid rgba(131,161,210,.25);
+  border-radius: 25px;
+  padding: 13px 15px;
+  transition: .25s;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 45px rgba(0,0,0,.22);
 }
 
 .input-wrap:focus-within {
-  border-color: var(--purple);
-  box-shadow: 0 0 0 2px #a78bfa12;
+  border-color: rgba(92,145,255,.72);
+  box-shadow: 0 0 0 3px rgba(59,117,245,.10),
+              0 0 28px rgba(48,112,255,.12);
 }
 
 textarea {
@@ -337,7 +365,7 @@ textarea {
 }
 
 textarea::placeholder {
-  color: #888092;
+  color: #888fa2;
 }
 
 /* ALT ARAÇ ÇUBUĞU */
@@ -366,7 +394,7 @@ textarea::placeholder {
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 50%;
-  background: #302442;
+  background: #202d43;
   color: white;
   font-size: 20px;
   cursor: pointer;
@@ -376,7 +404,7 @@ textarea::placeholder {
 #uploadBtn:hover,
 #micBtn:hover {
   border-color: var(--purple);
-  background: #403052;
+  background: #30496d;
 }
 
 #uploadBtn.active {
@@ -386,12 +414,13 @@ textarea::placeholder {
 
 #sendBtn {
   border: 0;
-  background: var(--purple-dark);
+  background: linear-gradient(145deg,#5b91ff,#315ee8);
   font-size: 21px;
+  box-shadow: 0 5px 18px rgba(49,105,245,.32);
 }
 
 #sendBtn:hover {
-  background: #a78bfa;
+  background: #719fff;
   transform: translateY(-1px);
 }
 
@@ -424,7 +453,7 @@ textarea::placeholder {
   bottom: 52px;
   width: 210px;
   padding: 7px;
-  background: #211d2a;
+  background: #121d2e;
   border: 1px solid var(--border);
   border-radius: 15px;
   box-shadow: 0 12px 35px #0008;
@@ -451,11 +480,7 @@ textarea::placeholder {
 }
 
 .tools-menu button:hover {
-  background: #393044;
-}
-
-.tools-menu button span:first-child {
-  font-size: 18px;
+  background: #243653;
 }
 
 #generateBtn[hidden] {
@@ -465,7 +490,7 @@ textarea::placeholder {
 .composer > p {
   text-align: center;
   font-size: 11px;
-  color: #777080;
+  color: #71819a;
   margin: 9px 0 0;
 }
 
@@ -509,7 +534,7 @@ textarea::placeholder {
 .chat-image {
   display: block;
   width: auto;
-  max-width: min(100%, 420px);
+  max-width: min(100%,420px);
   max-height: 420px;
   margin-top: 12px;
   border-radius: 14px;
@@ -533,13 +558,42 @@ textarea::placeholder {
   text-decoration: underline;
 }
 
+/* KLAVYE AÇILINCA MAVİ IŞIK */
+
+body::after {
+  content: "";
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  left: -15%;
+  right: -15%;
+  bottom: -190px;
+  height: 330px;
+  opacity: 0;
+  transform: translateY(70%);
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    rgba(31,105,255,.55) 0%,
+    rgba(39,87,226,.23) 38%,
+    rgba(73,50,190,.10) 58%,
+    transparent 75%
+  );
+  filter: blur(22px);
+  transition: opacity .35s ease,
+              transform .45s cubic-bezier(.2,.8,.2,1);
+}
+
+html.keyboard-open body::after {
+  opacity: 1;
+  transform: translateY(8%);
+}
+
 /* ANİMASYONLAR */
 
 @keyframes micPulse {
-  0%, 100% {
+  0%,100% {
     box-shadow: 0 0 0 0 #c45b7940;
   }
-
   50% {
     box-shadow: 0 0 0 6px #c45b7900;
   }
@@ -550,7 +604,6 @@ textarea::placeholder {
     opacity: 0;
     transform: translateY(6px);
   }
-
   to {
     opacity: 1;
     transform: translateY(0);
@@ -559,8 +612,7 @@ textarea::placeholder {
 
 /* TELEFON */
 
-@media (max-width: 700px) {
-
+@media(max-width:700px) {
   .sidebar {
     position: fixed;
     inset: 0 auto 0 0;
@@ -606,37 +658,44 @@ textarea::placeholder {
   }
 
   .welcome {
-    margin-top: 9vh;
+    margin-top: 10vh;
   }
 
   .welcome-logo {
-    width: min(230px, 70vw);
+    width: min(165px,48vw);
+    margin-bottom: 20px;
   }
 
   .welcome h1 {
-    font-size: 26px;
+    font-size: 27px;
   }
 
   .suggestions {
     display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
   }
 
   .suggestions button {
-    text-align: left;
+    min-height: 62px;
+    font-size: 12px;
   }
 
   .composer {
-    width: calc(100% - 24px);
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    width: calc(100% - 20px);
+    padding-bottom: max(10px,env(safe-area-inset-bottom));
   }
 
   .chat-image {
     max-height: 300px;
   }
+
+  body::after {
+    height: 280px;
+    bottom: -170px;
+  }
 }
 
-@media (max-width: 500px) {
-
+@media(max-width:500px) {
   #micStatus {
     display: none;
   }
@@ -656,17 +715,10 @@ textarea::placeholder {
     width: 195px;
   }
 }
-.avatar {
-    width: 38px;
-    height: 38px;
-    min-width: 38px;
-    overflow: hidden;
-    border-radius: 50%;
-}
 
-.avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    border-radius: 50%;
+@media(prefers-reduced-motion:reduce) {
+  body::after,
+  .input-wrap {
+    transition: none;
+  }
 }
