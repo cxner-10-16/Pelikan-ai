@@ -32,11 +32,9 @@ API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
 # ==========================================
 
 def gemini_request(model, payload, timeout=120):
-
     url = API_BASE + model + ":generateContent"
 
     for attempt in range(4):
-
         request = Request(
             url,
             data=json.dumps(payload).encode("utf-8"),
@@ -52,7 +50,6 @@ def gemini_request(model, payload, timeout=120):
                 return json.loads(response.read().decode("utf-8"))
 
         except HTTPError as error:
-
             if error.code not in (502, 503, 504) or attempt == 3:
                 raise
 
@@ -61,7 +58,6 @@ def gemini_request(model, payload, timeout=120):
             time.sleep(wait)
 
         except URLError:
-
             if attempt == 3:
                 raise
 
@@ -73,7 +69,7 @@ def gemini_request(model, payload, timeout=120):
 
 
 # ==========================================
-# GELİŞTİRİCİ EKİBİ VE ASİSTAN TALİMATI
+# GELİŞTİRİCİ EKİBİ
 # ==========================================
 
 SYSTEM_INSTRUCTION = """
@@ -103,7 +99,7 @@ Kullanıcı fotoğraf gönderirse fotoğrafı incele.
 
 
 # ==========================================
-# TÜRKÇE GÖRSEL İSTEĞİNİ ÇEVİR
+# GÖRSEL PROMPT ÇEVİRİSİ
 # ==========================================
 
 def improve_image_prompt(prompt):
@@ -138,13 +134,11 @@ def improve_image_prompt(prompt):
     }
 
     try:
-
         result = gemini_request(CHAT_MODEL, payload)
 
         candidates = result.get("candidates", [])
 
         if candidates:
-
             parts = candidates[0].get(
                 "content", {}
             ).get("parts", [])
@@ -378,7 +372,6 @@ class Handler(SimpleHTTPRequestHandler):
                     return
 
                 payload = {
-
                     "systemInstruction": {
                         "parts": [{
                             "text": SYSTEM_INSTRUCTION
@@ -529,179 +522,6 @@ if __name__ == "__main__":
     print("Sohbet modeli:", CHAT_MODEL)
     print("Görsel modeli:", CF_IMAGE_MODEL)
     print("Geliştiriciler: cxner16, berk16, Naim16")
-    print("Port:", port)
-
-    server = ThreadingHTTPServer(
-        ("0.0.0.0", port),
-        Handler
-    )
-
-    server.serve_forever()
-
-
-                    "contents": contents,
-
-                    "generationConfig": {
-                        "maxOutputTokens": 2048
-                    }
-                }
-
-                result = gemini_request(
-                    CHAT_MODEL,
-                    payload
-                )
-
-                candidates = result.get("candidates", [])
-
-                if not candidates:
-
-                    self.send_json(502, {
-                        "error": "Gemini cevap üretemedi."
-                    })
-
-                    return
-
-                parts = candidates[0].get(
-                    "content", {}
-                ).get("parts", [])
-
-                answer = "\n".join(
-                    p.get("text", "")
-                    for p in parts
-                    if p.get("text")
-                ).strip()
-
-                self.send_json(200, {
-                    "reply": (
-                        answer
-                        or "Metin cevabı oluşturulamadı."
-                    )
-                })
-
-                return
-
-            # ==================================
-            # GÖRSEL OLUŞTURMA
-            # ==================================
-
-            if self.path == "/api/generate-image":
-
-                if not CF_ACCOUNT_ID or not CF_API_TOKEN:
-
-                    self.send_json(503, {
-                        "error": "Cloudflare ayarları eksik."
-                    })
-
-                    return
-
-                prompt = str(
-                    data.get("prompt", "")
-                ).strip()
-
-                if not prompt:
-
-                    self.send_json(400, {
-                        "error": "Nasıl bir görsel istediğini yaz."
-                    })
-
-                    return
-
-                if len(prompt) > 2048:
-
-                    self.send_json(400, {
-                        "error": "Açıklama en fazla 2048 karakter olabilir."
-                    })
-
-                    return
-
-                print(
-                    "ORİJİNAL İSTEK:",
-                    repr(prompt)
-                )
-
-                final_prompt = improve_image_prompt(prompt)
-
-                print(
-                    "MODELE GÖNDERİLEN İSTEK:",
-                    repr(final_prompt)
-                )
-
-                image = cloudflare_image_request(
-                    final_prompt
-                )
-
-                self.send_json(200, {
-                    "image": image,
-                    "mimeType": "image/jpeg"
-                })
-
-                return
-
-        except HTTPError as error:
-
-            try:
-
-                detail = error.read().decode(
-                    "utf-8",
-                    errors="replace"
-                )
-
-            except Exception:
-
-                detail = "Uzak sunucu isteği reddetti."
-
-            print(
-                "HTTP HATASI:",
-                error.code,
-                detail[:1000]
-            )
-
-            self.send_json(error.code, {
-                "error": "API hatası: " + detail[:500]
-            })
-
-        except URLError as error:
-
-            print(
-                "BAĞLANTI HATASI:",
-                repr(error)
-            )
-
-            self.send_json(502, {
-                "error": "AI sunucusuna bağlanılamadı."
-            })
-
-        except ValueError as error:
-
-            self.send_json(400, {
-                "error": str(error)
-            })
-
-        except Exception as error:
-
-            print(
-                "SUNUCU HATASI:",
-                repr(error)
-            )
-
-            self.send_json(500, {
-                "error": "Sunucu hatası: " + str(error)[:500]
-            })
-
-
-# ==========================================
-# SUNUCUYU BAŞLAT
-# ==========================================
-
-if __name__ == "__main__":
-
-    port = int(
-        os.environ.get("PORT", "10000")
-    )
-
-    print("Pelikan AI başlatıldı.")
-    print("Sohbet modeli:", CHAT_MODEL)
-    print("Görsel modeli:", CF_IMAGE_MODEL)
     print("Port:", port)
 
     server = ThreadingHTTPServer(
