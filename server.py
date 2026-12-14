@@ -28,7 +28,7 @@ API_BASE = "https://generativelanguage.googleapis.com/v1beta/models/"
 
 
 # ==========================================
-# GEMINI API - OTOMATİK TEKRAR DENEME
+# GEMINI API
 # ==========================================
 
 def gemini_request(model, payload, timeout=120):
@@ -49,9 +49,7 @@ def gemini_request(model, payload, timeout=120):
 
         try:
             with urlopen(request, timeout=timeout) as response:
-                return json.loads(
-                    response.read().decode("utf-8")
-                )
+                return json.loads(response.read().decode("utf-8"))
 
         except HTTPError as error:
 
@@ -59,26 +57,49 @@ def gemini_request(model, payload, timeout=120):
                 raise
 
             wait = 2 ** (attempt + 1)
-
-            print(
-                f"Gemini yoğun. {wait} saniye sonra tekrar denenecek."
-            )
-
+            print(f"Gemini yoğun. {wait} saniye sonra tekrar denenecek.")
             time.sleep(wait)
 
         except URLError:
+
             if attempt == 3:
                 raise
 
             wait = 2 ** (attempt + 1)
-
-            print(
-                f"Bağlantı sorunu. {wait} saniye sonra tekrar denenecek."
-            )
-
+            print(f"Bağlantı sorunu. {wait} saniye sonra tekrar denenecek.")
             time.sleep(wait)
 
     raise Exception("Gemini şu anda yanıt veremiyor.")
+
+
+# ==========================================
+# GELİŞTİRİCİ EKİBİ VE ASİSTAN TALİMATI
+# ==========================================
+
+SYSTEM_INSTRUCTION = """
+Sen Pelikan AI adlı Türkçe konuşan bir yapay zekâ asistanısın.
+
+Geliştirici ekibin üç kişiden oluşur:
+- cxner16
+- berk16
+- Naim16
+
+Kullanıcı sana seni kimin geliştirdiğini veya kimlerin yaptığını sorarsa
+şöyle cevap ver:
+
+"Ben cxner16, berk16 ve Naim16 tarafından geliştirildim."
+
+Kullanıcı yardım isterse Pelikan AI'nin özelliklerini açık ve anlaşılır
+şekilde anlat. Yardım cevabının sonunda şu bilgiyi de belirt:
+
+"Geliştirme ekibi: cxner16, berk16 ve Naim16."
+
+Bu üç ismi birbirine karıştırma ve başka geliştirici isimleri uydurma.
+
+Normal sorularda doğrudan soruya cevap ver.
+Türkçe, anlaşılır ve yardımcı bir dil kullan.
+Kullanıcı fotoğraf gönderirse fotoğrafı incele.
+"""
 
 
 # ==========================================
@@ -97,21 +118,17 @@ def improve_image_prompt(prompt):
         "Do not replace the subject with another object or scene. "
         "Do not add unrelated objects, forests, landscapes or people "
         "unless explicitly requested. "
-        "Do not answer the user. Return only the English image prompt."
+        "Return only the English image prompt."
     )
 
     payload = {
         "systemInstruction": {
-            "parts": [
-                {"text": instruction}
-            ]
+            "parts": [{"text": instruction}]
         },
         "contents": [
             {
                 "role": "user",
-                "parts": [
-                    {"text": prompt}
-                ]
+                "parts": [{"text": prompt}]
             }
         ],
         "generationConfig": {
@@ -175,24 +192,17 @@ def cloudflare_image_request(prompt):
     )
 
     with urlopen(request, timeout=180) as response:
-
-        result = json.loads(
-            response.read().decode("utf-8")
-        )
+        result = json.loads(response.read().decode("utf-8"))
 
     if not result.get("success", False):
-        raise Exception(
-            str(result.get("errors", []))[:1000]
-        )
+        raise Exception(str(result.get("errors", []))[:1000])
 
     image_result = result.get("result")
 
     if isinstance(image_result, dict):
         image = image_result.get("image")
-
     elif isinstance(image_result, str):
         image = image_result
-
     else:
         image = None
 
@@ -222,25 +232,15 @@ class Handler(SimpleHTTPRequestHandler):
             "application/json; charset=utf-8"
         )
 
-        self.send_header(
-            "Content-Length",
-            str(len(body))
-        )
-
-        self.send_header(
-            "Cache-Control",
-            "no-store"
-        )
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
 
         self.end_headers()
-
         self.wfile.write(body)
 
     def read_json(self):
 
-        length = int(
-            self.headers.get("Content-Length", "0")
-        )
+        length = int(self.headers.get("Content-Length", "0"))
 
         if length <= 0 or length > 10_000_000:
             raise ValueError("İstek boyutu geçersiz.")
@@ -292,7 +292,6 @@ class Handler(SimpleHTTPRequestHandler):
                     return
 
                 contents = []
-
                 recent = messages[-12:]
 
                 for index, message in enumerate(recent):
@@ -306,11 +305,7 @@ class Handler(SimpleHTTPRequestHandler):
                     if role not in ("user", "assistant") or not text:
                         continue
 
-                    parts = [
-                        {"text": text}
-                    ]
-
-                    # Son kullanıcı mesajına fotoğraf ekle
+                    parts = [{"text": text}]
 
                     if index == len(recent) - 1 and image:
 
@@ -386,14 +381,163 @@ class Handler(SimpleHTTPRequestHandler):
 
                     "systemInstruction": {
                         "parts": [{
-                            "text": (
-                                "Sen Pelikan AI adlı Türkçe konuşan "
-                                "bir asistansın. Açık, doğru ve anlaşılır "
-                                "cevaplar ver. Kullanıcı fotoğraf "
-                                "gönderirse fotoğrafı incele."
-                            )
+                            "text": SYSTEM_INSTRUCTION
                         }]
                     },
+
+                    "contents": contents,
+
+                    "generationConfig": {
+                        "maxOutputTokens": 2048
+                    }
+                }
+
+                result = gemini_request(
+                    CHAT_MODEL,
+                    payload
+                )
+
+                candidates = result.get("candidates", [])
+
+                if not candidates:
+
+                    self.send_json(502, {
+                        "error": "Gemini cevap üretemedi."
+                    })
+
+                    return
+
+                parts = candidates[0].get(
+                    "content", {}
+                ).get("parts", [])
+
+                answer = "\n".join(
+                    p.get("text", "")
+                    for p in parts
+                    if p.get("text")
+                ).strip()
+
+                self.send_json(200, {
+                    "reply": (
+                        answer
+                        or "Metin cevabı oluşturulamadı."
+                    )
+                })
+
+                return
+
+            # ==================================
+            # GÖRSEL OLUŞTURMA
+            # ==================================
+
+            if self.path == "/api/generate-image":
+
+                if not CF_ACCOUNT_ID or not CF_API_TOKEN:
+
+                    self.send_json(503, {
+                        "error": "Cloudflare ayarları eksik."
+                    })
+
+                    return
+
+                prompt = str(
+                    data.get("prompt", "")
+                ).strip()
+
+                if not prompt:
+
+                    self.send_json(400, {
+                        "error": "Nasıl bir görsel istediğini yaz."
+                    })
+
+                    return
+
+                if len(prompt) > 2048:
+
+                    self.send_json(400, {
+                        "error": "Açıklama en fazla 2048 karakter olabilir."
+                    })
+
+                    return
+
+                print("ORİJİNAL İSTEK:", repr(prompt))
+
+                final_prompt = improve_image_prompt(prompt)
+
+                print(
+                    "MODELE GÖNDERİLEN İSTEK:",
+                    repr(final_prompt)
+                )
+
+                image = cloudflare_image_request(final_prompt)
+
+                self.send_json(200, {
+                    "image": image,
+                    "mimeType": "image/jpeg"
+                })
+
+                return
+
+        except HTTPError as error:
+
+            try:
+                detail = error.read().decode(
+                    "utf-8",
+                    errors="replace"
+                )
+            except Exception:
+                detail = "Uzak sunucu isteği reddetti."
+
+            print("HTTP HATASI:", error.code, detail[:1000])
+
+            self.send_json(error.code, {
+                "error": "API hatası: " + detail[:500]
+            })
+
+        except URLError as error:
+
+            print("BAĞLANTI HATASI:", repr(error))
+
+            self.send_json(502, {
+                "error": "AI sunucusuna bağlanılamadı."
+            })
+
+        except ValueError as error:
+
+            self.send_json(400, {
+                "error": str(error)
+            })
+
+        except Exception as error:
+
+            print("SUNUCU HATASI:", repr(error))
+
+            self.send_json(500, {
+                "error": "Sunucu hatası: " + str(error)[:500]
+            })
+
+
+# ==========================================
+# SUNUCUYU BAŞLAT
+# ==========================================
+
+if __name__ == "__main__":
+
+    port = int(os.environ.get("PORT", "10000"))
+
+    print("Pelikan AI başlatıldı.")
+    print("Sohbet modeli:", CHAT_MODEL)
+    print("Görsel modeli:", CF_IMAGE_MODEL)
+    print("Geliştiriciler: cxner16, berk16, Naim16")
+    print("Port:", port)
+
+    server = ThreadingHTTPServer(
+        ("0.0.0.0", port),
+        Handler
+    )
+
+    server.serve_forever()
+
 
                     "contents": contents,
 
